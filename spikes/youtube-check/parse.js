@@ -1,5 +1,6 @@
 // Parses one line of the clip list: a YouTube link or 11-character id, then optional start and end
-// times (m:ss or seconds). Used by index.html; tested by parse.test.mjs.
+// times (m:ss or seconds); anything after the end time is a free-text note (e.g. the song name).
+// Used by index.html; tested by parse.test.mjs.
 
 const ID = /^[A-Za-z0-9_-]{11}$/;
 export const DEFAULT_CLIP = 60; // seconds played when a line gives no end time

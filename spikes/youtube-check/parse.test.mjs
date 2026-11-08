@@ -27,6 +27,7 @@ test("parseLine fills default times and rejects bad lines", () => {
   assert.deepEqual(parseLine(ID), { videoId: ID, start: 0, end: 60 });
   assert.deepEqual(parseLine(`${ID} 0:41`), { videoId: ID, start: 41, end: 101 });
   assert.deepEqual(parseLine(`https://youtu.be/${ID} 0:41 1:52`), { videoId: ID, start: 41, end: 112 });
+  assert.deepEqual(parseLine(`${ID} 0:30 0:50 Tauba Tauba – Karan Aujla`), { videoId: ID, start: 30, end: 50 });
   assert.match(parseLine(`${ID} 1:52 0:41`).error, /Bad times/);
   assert.match(parseLine(`${ID} soon`).error, /Bad times/);
   assert.match(parseLine("https://example.com/x").error, /Not a YouTube link/);

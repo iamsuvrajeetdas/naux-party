@@ -35,6 +35,7 @@ Press <b>Start</b> once; every later clip should start on its own. Tap <b>Ad pla
   <label><input type="checkbox" id="mute"> mute</label>
 </div>
 <div>
+  <button id="sample">Load sample (20 Punjabi and Indian pop songs)</button>
   <button id="start" disabled>Start</button>
   <button id="ad" disabled>Ad playing</button>
   <button id="skip" disabled>Skip clip</button>
@@ -54,6 +55,7 @@ import { parseLine } from "./parse.js";
 
 const $ = (id) => document.getElementById(id);
 const AD_WAIT = 4; // seconds of waiting before the song that we count as a likely ad (or slow buffering)
+const GIVE_UP = 45; // seconds with nothing playing before a clip is marked and skipped (longer than most ads)
 const ERRORS = { 2: "bad video id", 5: "player error", 100: "removed or private", 101: "embedding refused", 150: "embedding refused", 153: "missing referer" };
 
 let player, clips = [], results = [], i = -1, timer, loadedAt;
@@ -72,9 +74,11 @@ function createPlayer() {
         const r = results[i];
         if (!r || r.done) return;
         if (e.data === YT.PlayerState.PLAYING) r.startedAlone ??= true;
-        // Ignore an ENDED left over from the previous clip: only the current video may advance the list.
-        if (e.data === YT.PlayerState.ENDED && player.getVideoData().video_id === r.videoId) {
-          if (r.waitSec === null) r.problem ||= "ended without playing"; // e.g. an id YouTube doesn't know
+        if (e.data === YT.PlayerState.BUFFERING || e.data === YT.PlayerState.PLAYING) r.loaded = true;
+        // The previous clip's ENDED can arrive after the next clip is loaded (and after getVideoData()
+        // already shows the new id), so only count ENDED once this clip has buffered or played.
+        if (e.data === YT.PlayerState.ENDED && r.loaded) {
+          if (r.waitSec === null) r.problem ||= "ended without playing";
           next();
         }
       },
@@ -103,6 +107,11 @@ $("start").onclick = () => {
   $("copy").disabled = true;
   next();
 };
+$("sample").onclick = async () => {
+  const res = await fetch("sample-punjabi-indian-pop.txt");
+  $("list").value = res.ok ? await res.text() : "";
+  if (!res.ok) $("status").textContent = "Couldn't load the sample list.";
+};
 $("ad").onclick = () => { if (results[i]) { results[i].ad = true; render(); } };
 $("skip").onclick = () => { if (results[i]) { results[i].problem ||= "skipped by hand"; next(); } };
 $("copy").onclick = async () => {
@@ -124,7 +133,7 @@ function next() {
   i++;
   if (i >= clips.length) return finish();
   const c = clips[i];
-  results[i] = { ...c, startedAlone: null, waitSec: null, ad: false, problem: "", done: false };
+  results[i] = { ...c, startedAlone: null, waitSec: null, ad: false, problem: "", done: false, loaded: false };
   loadedAt = performance.now();
   player.loadVideoById({ videoId: c.videoId, startSeconds: c.start, endSeconds: c.end }); // object form keeps endSeconds
   timer = setInterval(tick, 250);
@@ -137,6 +146,10 @@ function tick() {
   if (r.waitSec === null && t > r.start + 0.5) {
     r.waitSec = (performance.now() - loadedAt) / 1000;
     render();
+  }
+  if (r.waitSec === null && performance.now() - loadedAt > GIVE_UP * 1000) {
+    r.problem ||= `nothing played for ${GIVE_UP} s`;
+    return next();
   }
   if (t >= r.end) next(); // fallback when ENDED doesn't fire at endSeconds
 }
@@ -158,7 +171,7 @@ function render() {
 
 function summary() {
   const total = results.length;
-  const refused = results.filter((r) => /embedding|referer|removed|bad video|without playing/.test(r.problem)).length;
+  const refused = results.filter((r) => /embedding|referer|removed|bad video|without playing|nothing played/.test(r.problem)).length;
   const ads = results.filter((r) => r.ad || r.waitSec > AD_WAIT).length;
   const notAlone = results.slice(1).filter((r) => r.startedAlone === false && !r.problem).length;
   const lines = [
