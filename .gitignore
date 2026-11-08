@@ -1,0 +1,5 @@
+# naux.party's own files and captures: kept locally to re-check findings, never committed or shared
+evidence/naux-site-files/
+evidence/rea-evidence-bundle.json
+node_modules/
+.DS_Store
