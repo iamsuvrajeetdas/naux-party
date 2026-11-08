@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouTube clip check</title>
+<!--
+  Step -1 of the Party room plan: does back-to-back clip playback through YouTube's embedded player
+  work well enough for a party? Serve this folder over http (not file://, YouTube needs a Referer):
+    python3 -m http.server 8080 -d spikes/youtube-check     then open http://localhost:8080
+  Run it twice in desktop Chrome: once signed out of YouTube Premium, once signed in.
+-->
+<style>
+  :root { color-scheme: light; }
+  body { font: 15px/1.45 system-ui, sans-serif; max-width: 980px; margin: 24px auto; padding: 0 16px; color: #1a1a1a; background: #fff; }
+  textarea { width: 100%; height: 160px; font: 13px ui-monospace, monospace; }
+  button { font: inherit; padding: 6px 14px; margin: 4px 6px 4px 0; }
+  #player-wrap { margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border-bottom: 1px solid #ddd; padding: 4px 6px; text-align: left; }
+  tr.now { background: #fff6d6; }
+  .bad { color: #a40000; }
+  #status { white-space: pre-wrap; margin: 8px 0; }
+</style>
+</head>
+<body>
+<h1>YouTube clip check</h1>
+<p>Paste up to 20 songs, one per line: a YouTube link or id, then optional start and end times
+(<code>https://youtu.be/abc123XYZ09 0:41 1:52</code>). No times means the first 60 seconds.
+Press <b>Start</b> once; every later clip should start on its own. Tap <b>Ad playing</b> whenever an ad shows.</p>
+
+<textarea id="list" spellcheck="false" placeholder="https://youtu.be/... 0:41 1:52"></textarea>
+<div>
+  <label>This run: <select id="premium"><option>signed out of Premium</option><option>signed in to Premium</option></select></label>
+  <label><input type="checkbox" id="mute"> mute</label>
+</div>
+<div>
+  <button id="start" disabled>Start</button>
+  <button id="ad" disabled>Ad playing</button>
+  <button id="skip" disabled>Skip clip</button>
+  <button id="copy" disabled>Copy results</button>
+</div>
+<div id="status">Loading the YouTube player…</div>
+<!-- Kept visible on purpose: YouTube's rules require the player to be on screen while it plays. -->
+<div id="player-wrap"><div id="player"></div></div>
+<table>
+  <thead><tr><th>#</th><th>Video</th><th>Clip</th><th>Started on its own</th><th>Wait before song</th><th>Ad</th><th>Problem</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script type="module">
+import { parseLine } from "./parse.js";
+
+const $ = (id) => document.getElementById(id);
+const AD_WAIT = 4; // seconds of waiting before the song that we count as a likely ad (or slow buffering)
+const ERRORS = { 2: "bad video id", 5: "player error", 100: "removed or private", 101: "embedding refused", 150: "embedding refused", 153: "missing referer" };
+
+let player, clips = [], results = [], i = -1, timer, loadedAt;
+
+// Module scripts run late, so the API may already be ready; otherwise wait for its callback.
+if (window.YT?.loaded) createPlayer();
+else window.onYouTubeIframeAPIReady = createPlayer;
+
+function createPlayer() {
+  player = new YT.Player("player", {
+    width: 640, height: 360,
+    playerVars: { playsinline: 1, origin: location.origin },
+    events: {
+      onReady: () => { $("start").disabled = false; $("status").textContent = "Ready."; },
+      onStateChange: (e) => {
+        const r = results[i];
+        if (!r || r.done) return;
+        if (e.data === YT.PlayerState.PLAYING) r.startedAlone ??= true;
+        // Ignore an ENDED left over from the previous clip: only the current video may advance the list.
+        if (e.data === YT.PlayerState.ENDED && player.getVideoData().video_id === r.videoId) {
+          if (r.waitSec === null) r.problem ||= "ended without playing"; // e.g. an id YouTube doesn't know
+          next();
+        }
+      },
+      onError: (e) => {
+        const r = results[i];
+        if (!r || r.done) return;
+        r.problem = ERRORS[e.data] ?? `error ${e.data}`;
+        next();
+      },
+    },
+  });
+}
+
+$("start").onclick = () => {
+  const parsed = $("list").value.split("\n").map(parseLine).filter(Boolean);
+  const bad = parsed.filter((p) => p.error);
+  if (bad.length || !parsed.length) {
+    $("status").textContent = bad.length ? bad.map((b) => b.error).join("\n") : "Paste at least one song.";
+    return;
+  }
+  clips = parsed.slice(0, 20);
+  results = [];
+  i = -1;
+  $("mute").checked ? player.mute() : player.unMute();
+  for (const id of ["ad", "skip"]) $(id).disabled = false;
+  $("copy").disabled = true;
+  next();
+};
+$("ad").onclick = () => { if (results[i]) { results[i].ad = true; render(); } };
+$("skip").onclick = () => { if (results[i]) { results[i].problem ||= "skipped by hand"; next(); } };
+$("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(report());
+    $("status").textContent += "\nCopied.";
+  } catch {
+    $("status").textContent += "\n" + report(); // clipboard blocked: show the text to copy by hand
+  }
+};
+
+function next() {
+  clearInterval(timer);
+  const done = results[i];
+  if (done) {
+    done.done = true;
+    done.startedAlone ??= false;
+  }
+  i++;
+  if (i >= clips.length) return finish();
+  const c = clips[i];
+  results[i] = { ...c, startedAlone: null, waitSec: null, ad: false, problem: "", done: false };
+  loadedAt = performance.now();
+  player.loadVideoById({ videoId: c.videoId, startSeconds: c.start, endSeconds: c.end }); // object form keeps endSeconds
+  timer = setInterval(tick, 250);
+  render();
+}
+
+function tick() {
+  const r = results[i];
+  const t = player.getCurrentTime?.() ?? 0;
+  if (r.waitSec === null && t > r.start + 0.5) {
+    r.waitSec = (performance.now() - loadedAt) / 1000;
+    render();
+  }
+  if (t >= r.end) next(); // fallback when ENDED doesn't fire at endSeconds
+}
+
+function render() {
+  $("rows").innerHTML = "";
+  results.forEach((r, n) => {
+    const tr = $("rows").insertRow();
+    if (n === i && !r.done) tr.className = "now";
+    const cells = [n + 1, r.videoId, `${fmt(r.start)}–${fmt(r.end)}`,
+      r.startedAlone === null ? "…" : r.startedAlone ? "yes" : "no",
+      r.waitSec === null ? "…" : `${r.waitSec.toFixed(1)} s`,
+      r.ad ? "yes (tapped)" : r.waitSec > AD_WAIT ? "likely" : "",
+      r.problem];
+    for (const v of cells) tr.insertCell().textContent = v; // textContent: pasted ids never become HTML
+    if (r.problem) tr.className += " bad";
+  });
+}
+
+function summary() {
+  const total = results.length;
+  const refused = results.filter((r) => /embedding|referer|removed|bad video|without playing/.test(r.problem)).length;
+  const ads = results.filter((r) => r.ad || r.waitSec > AD_WAIT).length;
+  const notAlone = results.slice(1).filter((r) => r.startedAlone === false && !r.problem).length;
+  const lines = [
+    `${$("premium").value}: ${total} clips, ${refused} would not play, ${ads} with an ad or a wait over ${AD_WAIT} s, ${notAlone} did not start on their own.`,
+  ];
+  if (ads * 5 > total) lines.push("Ads before more than 1 clip in 5: decide whether to accept the ads or use Premium.");
+  if (refused) lines.push("Some songs won't play here (embedding refused, removed or unknown id): find another upload or drop them.");
+  if (notAlone) lines.push("Some clips needed a click to start: the room would stall there. Treat this as a stop sign.");
+  return lines.join("\n");
+}
+
+function report() {
+  const head = "#\tvideo\tclip\tstarted on its own\twait (s)\tad\tproblem";
+  const rows = results.map((r, n) => [n + 1, r.videoId, `${fmt(r.start)}-${fmt(r.end)}`, r.startedAlone ? "yes" : "no",
+    r.waitSec?.toFixed(1) ?? "", r.ad ? "tapped" : r.waitSec > AD_WAIT ? "likely" : "", r.problem].join("\t"));
+  return [summary(), "", head, ...rows].join("\n");
+}
+
+function finish() {
+  for (const id of ["ad", "skip"]) $(id).disabled = true;
+  $("copy").disabled = false;
+  $("status").textContent = summary();
+  render();
+}
+
+function fmt(s) {
+  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+}
+</script>
+</body>
+</html>
