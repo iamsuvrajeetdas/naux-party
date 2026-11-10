@@ -167,6 +167,7 @@ naux-party/
 ### 2.2 Where it stands
 
 - **A player, not yet an app.** So far there's research, a design that has been through a spec review and an eng review, one risk test, and `player/`: a static page that builds a set from the catalogue and plays it with the next song preloaded. Sign-in, guests and the database aren't built.
+- **Live:** the player is at https://party-room-five.vercel.app (your personal Vercel account). To update it, run `npx vercel deploy --prod` from `player/` with Node 24. `player/.vercelignore` lets only the page, its two scripts and the catalogue go online.
 - **The YouTube check page isn't the product.** It answered one question: can YouTube's embedded player carry a party? For 20 official Punjabi and Indian pop uploads, in Chrome without Premium, the answer was yes. It has no catalogue, no planner and no guests, so as an app it really is useless. It was never meant to be one.
 - **Open items:**
   - T2: naux's "close match" wording is still in the kit.

@@ -17,7 +17,8 @@
   button { font: inherit; padding: 6px 14px; margin: 4px 6px 4px 0; }
   /* Both players share one spot. The front one plays; the back one waits with the next song loaded and
      only starts once it is in front, so a single visible player plays at a time (YouTube's rules). */
-  .stage { position: relative; width: 100%; max-width: 640px; aspect-ratio: 16 / 9; margin: 12px 0; background: #000; }
+  .stage { position: relative; width: 100%; max-width: 640px; aspect-ratio: 16 / 9; margin: 12px 0; background: #000;
+           min-height: 200px; /* YouTube's minimum player size; 16:9 on a small phone is shorter than that */ }
   .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
   .stage iframe.front { z-index: 2; }
   .stage iframe.back { z-index: 1; }

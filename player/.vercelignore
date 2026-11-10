@@ -1,0 +1,6 @@
+# Only the page, its two scripts and the catalogue go online. Everything else in player/ stays on this Mac.
+/*
+!index.html
+!rules.js
+!planner.js
+!catalogue.json
