@@ -11,6 +11,7 @@ const WEIGHTS = {
   pass: { song: 0.8, artist: 0.2, mood: 0.2 }, // skipped one of your songs before half of it played
   done: { song: -0.15, artist: 0, mood: -0.05 }, // let a song play to its end
   whole: { song: -0.5, artist: -0.1, mood: -0.1 }, // asked to hear the whole song
+  fit: { song: -0.2, artist: -0.05, mood: -0.1 }, // said a scene's songs sound right
 };
 const MOST = 3; // a song's total stays within these, so one bad night can't bury it for good
 const LEAST = -1.5;

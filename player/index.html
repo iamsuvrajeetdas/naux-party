@@ -53,7 +53,7 @@
   html, body { margin: 0; background-color: var(--table); color: var(--ink); }
   body { font: 600 16px/1.4 var(--ui); -webkit-font-smoothing: antialiased; transition: background-color .8s ease;
     background-image: var(--grain); background-size: var(--grain-size); background-position: var(--grain-at); }
-  body[data-view="tune"], body[data-view="show"] { overflow: hidden; }
+  body[data-view="tune"], body[data-view="make"], body[data-view="show"] { overflow: hidden; }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
   button:disabled { cursor: default; }
@@ -246,6 +246,29 @@
     .screen { width: 100%; height: auto; aspect-ratio: 16 / 9; min-height: 200px; }
     .controls, .ctl { justify-content: center; }
   }
+  /* 4. Whose scenes the board shows, making your own, and taking a set somewhere else */
+  .intro { margin-top: 10px; max-width: 62ch; font: 700 15px/1.45 var(--ui); color: var(--ink-soft); }
+  .modes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 18px; margin-top: 18px; }
+  .modes .chips { padding-bottom: 6px; }
+  .mode-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .make { grid-template-columns: minmax(0, 960px); justify-content: center; }
+  .make-list { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 14px; }
+  .make-row { display: grid; grid-template-columns: 3ch minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px 12px; align-items: center; }
+  .make-row .num { font: 800 13px/1 var(--ui); color: var(--ink-soft); }
+  .make-row .labels { font: 800 11px/1.35 var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+  .well { appearance: none; border: 0; margin: 0; width: 100%; min-height: 46px; padding: 0 14px; color: var(--ink); font: 700 15px/1.2 var(--ui);
+    border-radius: 16px 14px 15px 13px / 13px 16px 14px 15px; background-color: rgb(0 0 0 / .3);
+    box-shadow: inset 3px 4px 8px rgb(0 0 0 / .45), inset -2px -2px 5px rgb(255 240 220 / .08); }
+  .well::placeholder { color: rgb(243 231 215 / .45); }
+  select.well { cursor: pointer; padding-right: 36px; background-repeat: no-repeat;
+    background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+    background-size: 6px 6px, 6px 6px; background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; }
+  select.well option { color: #1c1512; }
+  @media (max-width: 720px) { .make-row { grid-template-columns: 3ch minmax(0, 1fr) minmax(0, .9fr); } .make-row .labels { grid-column: 2 / -1; } }
+  .take { display: grid; gap: 12px; padding: 12px 0 16px; border-bottom: 2px solid rgb(255 240 220 / .12); }
+  .order-actions, .take-row { display: flex; flex-wrap: wrap; gap: 14px 10px; }
+  .take-note { font: 700 12px/1.4 var(--ui); color: var(--ink-soft); min-height: 1.4em; }
+  a.clay { text-decoration: none; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before { transition: none !important; animation: none !important; }
   }
@@ -257,6 +280,18 @@
     <h1 class="wordmark">Party Room</h1>
     <p class="mono dim"><span id="count">Loading</span> · <time id="clock-a"></time></p>
   </header>
+  <p class="intro">Songs for each part of the day, mixed like a DJ set. Play these scenes, make your own, or send them to a friend.</p>
+  <div id="modes" class="modes">
+    <div class="chips" role="radiogroup" aria-label="Whose scenes">
+      <label class="chip clay sand"><input type="radio" name="mode" value="party" checked><span>Party Room's scenes</span></label>
+      <label id="mode-yours" class="chip clay sand" hidden><input type="radio" name="mode" value="yours"><span>Your scenes</span></label>
+      <label id="mode-sent" class="chip clay sand" hidden><input type="radio" name="mode" value="sent"><span>Sent to you</span></label>
+    </div>
+    <p class="mode-actions">
+      <button id="make-own" class="clay terra" type="button">Make your own scenes</button>
+      <button id="send-scenes" class="clay slate" type="button" hidden>Send these scenes</button>
+    </p>
+  </div>
   <div id="notice" class="notice surface" hidden>
     <p id="notice-text"></p>
     <p class="notice-actions">
@@ -300,7 +335,35 @@
   </div>
   <div class="order-wrap">
     <p class="order-head mono"><span id="order-label">Running order</span><span>Energy</span></p>
+    <div id="take" class="take">
+      <p class="order-actions">
+        <button id="fits" class="clay sage" type="button">Sounds right</button>
+        <button id="reshuffle" class="clay heather" type="button">Change it</button>
+      </p>
+      <p class="take-row">
+        <a id="yt-list" class="clay terra" href="https://www.youtube.com/" target="_blank" rel="noopener">Open on YouTube</a>
+        <button id="copy-list" class="clay slate" type="button">Copy for Spotify</button>
+        <button id="save-list" class="clay sand" type="button">Save the list</button>
+      </p>
+      <p id="take-note" class="take-note" role="status"></p>
+    </div>
     <ol id="order" class="order"></ol>
+  </div>
+</section>
+
+<section id="make" class="tune make" aria-labelledby="make-title" hidden>
+  <div class="tune-top">
+    <button id="make-back" class="clay sand" type="button">← Scenes</button>
+    <span class="mono">Up to 8 scenes</span>
+  </div>
+  <div>
+    <h2 id="make-title">Your scenes</h2>
+    <p class="feel-big">Name the moments of your day. Each one gets songs from the Party Room, picked for how it should feel. The moods fill in from the name, and a row you leave empty keeps its suggestion.</p>
+    <ol id="make-list" class="make-list"></ol>
+    <div class="go">
+      <button id="make-go" class="start clay terra" type="button"><span>Build my scenes</span><span aria-hidden="true">→</span></button>
+      <button id="make-party" class="clay sand" type="button">Start from the Party Room's scenes</button>
+    </div>
   </div>
 </section>
 
@@ -387,12 +450,21 @@ import { clipWindow, readShare, restoreParty, saveParty, shareHash } from "./par
 import { bridge, clickSounds, muteFx, popFx, squishFx, unlockFx } from "./fx.js";
 import { artColors, clayTones, shades } from "./display.js";
 import { learn, learnedNote } from "./taste.js";
+import { FEELS, MAX_SCENES, feelOf, guessScene, readSetup, setupHash, songLines, songsMarkdown, toScene, youtubeListUrl } from "./scenes.js";
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = "partyPlayer.party";
 const TASTE_KEY = "partyRoom.taste";
 const SLOTS = ["slot-a", "slot-b"];
-const KEYS = Object.keys(SCENES); // in the order a day runs
+const OWNER_KEYS = Object.keys(SCENES); // the Party Room's own scenes, in the order a day runs
+const MINE_KEY = "partyRoom.scenes";
+const SUGGESTED = ["Morning run", "Commute", "Deep focus", "Lunch break", "Gym", "Cooking", "Night drive", "Wind down"];
+let mine = loadMine(); // scenes this visitor made, [{ name, feel, moods }], kept in this browser
+let sent = null; // scenes from a link someone sent, until they make them their own
+let mode = "party"; // whose scenes the board shows: party, yours or sent
+let KEYS = OWNER_KEYS;
+let noticeAction = null; // the notice's main button: { label, run, needsPlayers }
+register("you", mine);
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // How a lump of clay springs back after a press: taller, then wider, then still.
 const WOBBLE = [
@@ -448,8 +520,8 @@ try {
   const res = await fetch("catalogue.json");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   catalogue = await res.json();
-  renderBoard();
   renderOptions();
+  useMode(mine.length ? "yours" : "party");
   loadSharedOrSaved();
 } catch (e) {
   notice(`Couldn't load catalogue.json (${e.message}).`);
@@ -464,6 +536,16 @@ $("mark").onclick = markDrop;
 $("mark-end").onclick = markEnd;
 $("tap").onclick = tapBeat;
 $("export").onclick = exportTaste;
+$("make-own").onclick = () => openMake(mine.length ? mine : null);
+$("make-back").onclick = closeMake;
+$("make-go").onclick = buildMine;
+$("make-party").onclick = () => renderMakeRows(OWNER_KEYS.slice(0, MAX_SCENES).map((key) => ({ name: SCENES[key].name, feel: feelOf(SCENES[key].target), moods: { ...SCENES[key].moods } })));
+$("send-scenes").onclick = sendScenes;
+$("modes").addEventListener("change", (e) => { if (e.target.name === "mode") useMode(e.target.value); });
+$("fits").onclick = soundsRight;
+$("reshuffle").onclick = changeIt;
+$("copy-list").onclick = copyList;
+$("save-list").onclick = saveList;
 $("more").onclick = () => nudge(1);
 $("less").onclick = () => nudge(-1);
 $("mute").onclick = toggleMute;
@@ -490,6 +572,8 @@ document.addEventListener("keydown", (e) => {
     act = () => openTune(KEYS[n - 1], $("board").children[n - 1].firstElementChild);
   } else if (view === "tune" && key === "Escape") {
     act = back;
+  } else if (view === "make" && key === "Escape") {
+    act = closeMake;
   } else if (view === "show" && at >= 0) {
     act = {
       n: () => skipSong(), k: keepFind, x: () => isNewFind(set[at]) && skipSong(), c: markDrop, e: markEnd, t: tapBeat,
@@ -623,7 +707,7 @@ function renderBoard() {
     const fit = catalogue.filter((song) => !isNewFind(song) && (s.moods[song.mood] ?? 0) >= 2).length;
     tile.disabled = fit < 4; // a new scene whose songs are still being found
     tile.append(el("span", "num", pad(s.n)), el("span", "name", s.name), el("span", "feel", s.feel), curve,
-      el("span", "meta", tile.disabled ? "Songs on their way" : `${fit} of your songs fit`));
+      el("span", "meta", tile.disabled ? (s.custom ? "Few songs fit yet" : "Songs on their way") : `${fit} songs fit`));
     tile.onclick = () => openTune(key, tile);
     const li = el("li");
     li.append(tile);
@@ -643,8 +727,11 @@ function renderTaste() {
 
 // Downloads everything you've taught it; node player/apply-taste.mjs writes it into the song files.
 function exportTaste() {
-  const blob = new Blob([JSON.stringify({ v: 1, exportedAt: new Date().toISOString(), events }, null, 1)], { type: "application/json" });
-  const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "party-room-taste.json" });
+  download("party-room-taste.json", JSON.stringify({ v: 1, exportedAt: new Date().toISOString(), events }, null, 1), "application/json");
+}
+
+function download(name, text, type) {
+  const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text], { type })), download: name });
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
@@ -652,8 +739,15 @@ function exportTaste() {
 // A shared link opens its set ready to play; otherwise offer to resume a party that a reload or Stop cut short.
 function loadSharedOrSaved() {
   const shared = readShare(location.hash, catalogue);
+  const scenes = readSetup(location.hash);
   if (shared) openTune(shared.scene, null, shared);
-  else offerResume();
+  else if (scenes) {
+    sent = scenes;
+    register("sent", sent);
+    useMode("sent");
+    const what = scenes.length === 1 ? "a scene" : `${scenes.length} scenes`;
+    notice(`Someone sent you ${what}: ${scenes.map((d) => d.name).join(", ")}. Play them here, or make them yours to keep.`, null, { label: "Make them mine", run: adoptSent });
+  } else offerResume();
 }
 
 function offerResume() {
@@ -674,11 +768,13 @@ function offerResume() {
   });
 }
 
-function notice(text, resume = null) {
+function notice(text, resume = null, action = null) {
+  noticeAction = action ?? (resume && { label: "Resume", run: resume, needsPlayers: true });
   $("notice").hidden = false;
   $("notice-text").textContent = text;
-  $("resume-go").hidden = !resume;
-  $("resume-go").onclick = resume;
+  $("resume-go").hidden = !noticeAction;
+  $("resume-go").textContent = noticeAction?.label ?? "Resume";
+  $("resume-go").onclick = noticeAction?.run ?? null;
   $("notice-drop").textContent = resume ? "Start over" : "OK";
   $("notice-drop").onclick = () => {
     $("notice").hidden = true;
@@ -738,11 +834,13 @@ function back() {
   $("board").children[KEYS.indexOf(scene)]?.firstElementChild.focus({ preventScroll: true });
 }
 
-function plan() {
+function plan(avoid = []) {
   const languages = chosenLanguages();
   boost = 0;
-  set = languages.length ? planSet(catalogue, { languages, scene, count: songCount(scene, songLength()), prefs, findGap: findGap() }) : [];
-  history.replaceState(null, "", location.pathname); // a new set replaces any shared one in the address
+  const make = (exclude) => planSet(catalogue, { languages, scene, count: songCount(scene, songLength()), prefs, findGap: findGap(), exclude });
+  set = languages.length ? make(avoid) : [];
+  if (avoid.length && set.length < 8) set = make([]); // too few others: the same songs, in a new order
+  if (location.hash.startsWith("#set=")) history.replaceState(null, "", location.pathname); // a new set replaces a shared one
   renderOrder(false);
 }
 
@@ -767,6 +865,9 @@ function renderOrder(shared) {
     : "Pick at least one language";
   $("tune-note").textContent = setNote(set) ?? "";
   $("learned").textContent = learnedNote(prefs, scene) ?? "Keep or skip new finds as they play, and it learns what you like in each scene.";
+  $("take").hidden = !set.length;
+  $("yt-list").href = youtubeListUrl(set);
+  $("take-note").textContent = "";
   updateStart();
 }
 
@@ -774,7 +875,7 @@ function updateStart() {
   const ready = readyCount === 2;
   $("start").disabled = !ready || !set.length;
   $("start-label").textContent = ready ? "Start the set" : "Warming up";
-  $("resume-go").disabled = !ready;
+  $("resume-go").disabled = Boolean(noticeAction?.needsPlayers) && !ready;
 }
 
 // 3. The show
@@ -1167,6 +1268,156 @@ function fingerprint(clay, e) {
   setTimeout(() => print.remove(), 3300);
 }
 
+// 4. Whose scenes, making your own, and taking a set somewhere else
+
+// The board shows the Party Room's scenes, the visitor's own, or ones someone sent them.
+function useMode(m) {
+  mode = m === "yours" && mine.length ? "yours" : m === "sent" && sent ? "sent" : "party";
+  KEYS = mode === "yours" ? keysOf("you") : mode === "sent" ? keysOf("sent") : OWNER_KEYS;
+  for (const radio of document.querySelectorAll("input[name=mode]")) radio.checked = radio.value === mode;
+  $("mode-yours").hidden = !mine.length;
+  $("mode-sent").hidden = !sent;
+  $("send-scenes").hidden = mode === "party";
+  $("make-own").textContent = mine.length ? "Change your scenes" : "Make your own scenes";
+  if (catalogue.length) renderBoard();
+}
+
+// Scenes someone made are added to SCENES under keys like you1 and sent3, so the planner plays them like any other.
+function register(prefix, defs) {
+  for (const key of keysOf(prefix)) delete SCENES[key];
+  (defs ?? []).forEach((d, i) => { SCENES[`${prefix}${i + 1}`] = toScene(d, i); });
+}
+
+function keysOf(prefix) {
+  return Object.keys(SCENES).filter((key) => key.startsWith(prefix) && /\d$/.test(key));
+}
+
+// Kept as the same text a link carries, so it is checked the same way when read back.
+function loadMine() {
+  try {
+    return readSetup(localStorage.getItem(MINE_KEY) ?? "") ?? [];
+  } catch {
+    return []; // storage blocked: nothing kept
+  }
+}
+
+function saveMine() {
+  try {
+    localStorage.setItem(MINE_KEY, setupHash(mine));
+  } catch {
+    // storage blocked: the scenes last for this visit only
+  }
+}
+
+// Make your own: eight rows, each a name and a feel; the moods fill in from the name as you type.
+function openMake(defs = null) {
+  renderMakeRows(defs ?? []);
+  showView("make");
+  $("make").scrollTop = 0;
+  $("make-list").querySelector("input")?.focus({ preventScroll: true });
+}
+
+function renderMakeRows(defs) {
+  $("make-list").replaceChildren(...Array.from({ length: MAX_SCENES }, (_, i) => {
+    const d = defs[i] ?? { name: "", ...guessScene(SUGGESTED[i]) };
+    const row = el("li", "make-row");
+    row.moods = d.moods;
+    const name = Object.assign(el("input", "well"), { type: "text", maxLength: 40, value: d.name, placeholder: SUGGESTED[i] });
+    name.setAttribute("aria-label", `Scene ${i + 1} name`);
+    const feel = el("select", "well");
+    feel.setAttribute("aria-label", `How scene ${i + 1} should feel`);
+    feel.append(...Object.entries(FEELS).map(([key, f]) => Object.assign(el("option", "", f.label), { value: key })));
+    feel.value = d.feel;
+    const labels = el("span", "labels", Object.keys(d.moods).join(" · "));
+    name.oninput = () => {
+      const guess = guessScene(name.value || SUGGESTED[i]);
+      row.moods = guess.moods;
+      if (!feel.dataset.chosen) feel.value = guess.feel;
+      labels.textContent = Object.keys(guess.moods).join(" · ");
+    };
+    feel.onchange = () => { feel.dataset.chosen = "1"; };
+    row.append(el("span", "num", pad(i + 1)), name, feel, labels);
+    return row;
+  }));
+}
+
+function closeMake() {
+  showView("pick");
+}
+
+// Saves the scenes in this browser, shows them on the board and opens the first, one press from playing.
+function buildMine() {
+  mine = [...$("make-list").children].map((row, i) => {
+    const [name, feel] = row.querySelectorAll("input, select");
+    return { name: (name.value.trim() || SUGGESTED[i]).slice(0, 40), feel: feel.value, moods: row.moods };
+  });
+  saveMine();
+  register("you", mine);
+  useMode("yours");
+  openTune(KEYS[0], null);
+}
+
+function adoptSent() {
+  mine = sent;
+  saveMine();
+  register("you", mine);
+  sent = null;
+  register("sent", null);
+  history.replaceState(null, "", location.pathname);
+  useMode("yours");
+  notice("They're yours now, kept in this browser. Change them any time with Change your scenes.");
+}
+
+// Sends the board's scenes as a link: whoever opens it can play them or make them their own.
+async function sendScenes() {
+  const defs = mode === "yours" ? mine : sent;
+  if (!defs?.length) return;
+  const url = `${location.origin}${location.pathname}${setupHash(defs)}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "Party Room scenes", url });
+      return;
+    } catch (e) {
+      if (e.name === "AbortError") return; // closed the share sheet
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    notice("Link copied. Whoever opens it can play these scenes or make them their own.");
+  } catch {
+    prompt("Copy this link:", url);
+  }
+}
+
+// Sounds right: the songs lined up count as a light like in this scene, so it leans this way next time.
+function soundsRight() {
+  for (const song of set.slice(0, 10)) record("fit", song);
+  $("learned").textContent = learnedNote(prefs, scene) ?? "";
+  $("take-note").textContent = `Saved. ${SCENES[scene].name} leans this way from now on.`;
+}
+
+// Change it: a fresh set, with other songs where there are enough of them.
+function changeIt() {
+  plan(set.map((s) => s.id));
+  $("take-note").textContent = "New songs lined up.";
+}
+
+// "Artist - Title" lines: paste them into a playlist import tool to make the set a Spotify playlist.
+async function copyList() {
+  try {
+    await navigator.clipboard.writeText(songLines(set));
+    $("take-note").textContent = `Copied ${set.length} songs as "Artist - Title" lines. Paste them into a playlist import tool to make a Spotify playlist.`;
+  } catch {
+    prompt("Copy these songs:", songLines(set));
+  }
+}
+
+function saveList() {
+  const name = SCENES[scene].name;
+  download(`${name}.md`, songsMarkdown(`${name} · Party Room`, set), "text/markdown");
+  $("take-note").textContent = `Saved ${set.length} songs with their YouTube links.`;
+}
+
 // Stop keeps the party saved, so the board offers to pick it up again.
 function stop() {
   if (at < 0) return;
@@ -1346,6 +1597,7 @@ function showView(name) {
   document.body.classList.remove("idle", "paused");
   $("pick").inert = name !== "pick";
   $("tune").hidden = name !== "tune";
+  $("make").hidden = name !== "make";
   if (name === "show") wake();
   if (name === "pick") renderTaste();
 }
