@@ -86,6 +86,20 @@ export async function api(path, params, key) {
   return body;
 }
 
+async function searchOnce(song, key, tries = 3) {
+  await new Promise((resolve) => setTimeout(resolve, 1000)); // one search a second, so bursts don't trip the rate limit
+  try {
+    return await api("search", {
+      part: "snippet", type: "video", videoCategoryId: "10", regionCode: "IN", maxResults: "5", videoEmbeddable: "true",
+      q: `${song.title} ${song.artist} official`,
+    }, key);
+  } catch (e) {
+    if (tries <= 1 || !/rateLimitExceeded|\b429\b/.test(e.message)) throw e;
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    return searchOnce(song, key, tries - 1);
+  }
+}
+
 async function main() {
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) throw new Error("No YOUTUBE_API_KEY. Put it in .env.local, then run: node --env-file=.env.local player/build-catalogue.mjs");
@@ -100,19 +114,28 @@ async function main() {
   const bad = songs.filter((s) => s.error);
   if (bad.length) throw new Error(bad.map((s) => s.error).join("\n"));
 
+  // When YouTube takes no more searches (out of today's quota, or a rate limit that doesn't lift), the build keeps
+  // the ids found so far and makes the catalogue from them; a later run finds the rest.
+  let outOfQuota = false;
   for (const file of files) {
     try {
       for (const song of file.songs.filter((s) => !s.id)) {
-        const found = await api("search", {
-          part: "snippet", type: "video", videoCategoryId: "10", regionCode: "IN", maxResults: "5", videoEmbeddable: "true",
-          q: `${song.title} ${song.artist} official`,
-        }, key);
+        const found = await searchOnce(song, key).catch((e) => {
+          if (!/quotaExceeded|dailyLimitExceeded|rateLimitExceeded|\b429\b/.test(e.message)) throw e;
+          outOfQuota = true;
+          return null;
+        });
+        if (outOfQuota) break;
         song.id = pickResult(found.items, song.title);
         if (song.id) file.rows[song.row] = setField(file.rows[song.row], 4, song.id);
       }
     } finally {
       writeFileSync(file.url, file.rows.join("\n")); // keep ids already found, even if the quota ran out mid-way
     }
+    if (outOfQuota) break;
+  }
+  if (outOfQuota) {
+    console.log(`YouTube is taking no more searches for now: ${songs.filter((s) => !s.id).length} songs still have no id. Run again later (the daily quota resets at midnight Pacific).`);
   }
 
   const videos = new Map();

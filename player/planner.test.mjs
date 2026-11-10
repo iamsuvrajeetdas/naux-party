@@ -98,6 +98,12 @@ test("mixes in a new find every few songs, never in the first two, and only one 
   assert.ok(kept.some((s) => s.id === "f1") && kept.every((s) => !s.find)); // kept: one of your songs now
 });
 
+test("Deep Work plays only instrumental songs, even when it runs out of them", () => {
+  const songs = [{ ...song("i1", "instrumental", 6), mood: "instrumental" }, tagged("v1", 6, "swagger"), { ...song("i2", "instrumental", 7), mood: "instrumental" }];
+  const set = planSet(songs, { languages: ["instrumental", "hindi"], scene: "deepWork", count: 5 }, first);
+  assert.deepEqual(set.map((s) => s.id).sort(), ["i1", "i2"]);
+});
+
 test("what you skip sinks, and a skipped find never comes back", () => {
   const songs = [tagged("x", 9, "adrenaline"), tagged("y", 9, "adrenaline")];
   const passed = learn([{ t: "pass", id: "x", artist: "x", scene: "laps", mood: "adrenaline" }]);

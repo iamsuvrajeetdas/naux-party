@@ -103,16 +103,16 @@ punjabi | 9 | Bexley Road | Baggh-e SMG, BIG KAY SMG, Farmaan SMG | -m6EyeimyBA 
 hindi | 9 | Nanchaku | Seedhe Maut, MC STAN | VjJtH7xM8G4 |  | adrenaline
 
 # Deep Work: your "instrumental saturday morning" playlist (10 Nov 2026). Ids found by build-catalogue.mjs.
-instrumental | 6 | Succession (Main Title Theme) Extended Intro | Nicholas Britell |  |  | instrumental
-instrumental | 6 | Flight | Hans Zimmer |  |  | instrumental
-instrumental | 6 | Soviet Connection | Michael Hunter |  |  | instrumental
-instrumental | 7 | Destroyer Of Worlds | Ludwig Göransson |  |  | instrumental
-instrumental | 6 | Memory Reboot - Slowed | VØJ, Narvent |  |  | instrumental
-instrumental | 8 | Vengeance | iwilldiehere |  |  | instrumental
-instrumental | 4 | Solitude (Felsmann + Tiley Reinterpretation) | M83, Felsmann + Tiley |  |  | instrumental
-instrumental | 8 | What's Up Danger | Blackway, Black Caviar |  |  | instrumental
+instrumental | 6 | Succession (Main Title Theme) Extended Intro | Nicholas Britell | zWEGaobu1AY |  | instrumental
+instrumental | 6 | Flight | Hans Zimmer | w4OdIOGBW2Q |  | instrumental
+instrumental | 6 | Soviet Connection | Michael Hunter | 93TW692tQb8 |  | instrumental
+instrumental | 7 | Destroyer Of Worlds | Ludwig Göransson | Pswx6OQp1Ks |  | instrumental
+instrumental | 6 | Memory Reboot - Slowed | VØJ, Narvent | BX7exLYSEy8 |  | instrumental
+instrumental | 8 | Vengeance | iwilldiehere | RSLca-aFOqs |  | instrumental
+instrumental | 4 | Solitude (Felsmann + Tiley Reinterpretation) | M83, Felsmann + Tiley | _p2NvO6KrBs |  | instrumental
+instrumental | 8 | What's Up Danger | Blackway, Black Caviar | nZFNut0RGlQ |  | instrumental
 instrumental | 7 | End Of Line - But Better | XXKATUSJINSUX |  |  | instrumental
-instrumental | 3 | La leçon particulière | Francis Lai, Christian Gaubert |  |  | instrumental
+instrumental | 3 | La leçon particulière | Francis Lai, Christian Gaubert | GswUBqfinAE |  | instrumental
 instrumental | 5 | Untitled 13 (Super Slowed) | glwzbll |  |  | instrumental
 instrumental | 6 | Sleepwalker - Slowed | akiaura, LONOWN, STM |  |  | instrumental
 instrumental | 5 | Cornfield Chase | Hans Zimmer |  |  | instrumental

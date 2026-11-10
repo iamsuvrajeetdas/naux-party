@@ -16,9 +16,9 @@ export const SCENES = {
     n: 2, name: "Heads Down", feel: "Sitting for work", minutes: 60, length: 75, color: "#8a7bf0",
     moods: { swagger: 3, midnight: 2, adrenaline: 1 }, target: cycle([6, 7, 6, 7]),
   },
-  deepWork: { // your "instrumental saturday morning" playlist
+  deepWork: { // your "instrumental saturday morning" playlist; `only`: nothing outside its moods, so no vocals
     n: 3, name: "Deep Work", feel: "On your own, no vocals", minutes: 90, length: 75, color: "#3fae8c",
-    moods: { instrumental: 3 }, target: cycle([6, 6, 7, 6]),
+    moods: { instrumental: 3 }, only: true, target: cycle([6, 6, 7, 6]),
   },
   walkout: {
     n: 4, name: "Walkout", feel: "The ten minutes before a client call", minutes: 10, length: 45, color: "#f08a24",

@@ -60,6 +60,7 @@ export function planSet(songs, {
   const picksPer = Object.fromEntries(languages.map((l) => [l, 0]));
   const used = new Set(exclude);
   const isNew = (s) => Boolean(s.find) && !prefs?.kept.has(s.id);
+  if (SCENES[scene].only) songs = songs.filter((s) => SCENES[scene].moods[s.mood]); // a scene that plays only its moods
   const set = [];
   let since = sinceFind;
   for (let slot = startSlot; slot < startSlot + count; slot++) {
