@@ -153,6 +153,28 @@ instrumental | 6 | Imperius - Slowed | Caleb Bryant |  |  | instrumental
 instrumental | 8 | AURA | Ogryzek |  |  | instrumental
 instrumental | 5 | Want To Love - Just Raw | Aloboi |  |  | instrumental
 
+# For Deep Work, like Hans Zimmer and Ludwig Göransson: scores you asked for on 11 Nov 2026 (ids found by the build).
+instrumental | 6 | Time | Hans Zimmer |  |  | instrumental
+instrumental | 8 | No Time for Caution | Hans Zimmer |  |  | instrumental
+instrumental | 5 | Day One | Hans Zimmer |  |  | instrumental
+instrumental | 8 | Supermarine | Hans Zimmer |  |  | instrumental
+instrumental | 8 | Mombasa | Hans Zimmer |  |  | instrumental
+instrumental | 7 | Why So Serious? | Hans Zimmer, James Newton Howard |  |  | instrumental
+instrumental | 6 | Paul's Dream | Hans Zimmer |  |  | instrumental
+instrumental | 7 | Can You Hear The Music | Ludwig Göransson |  |  | instrumental
+instrumental | 6 | Fission | Ludwig Göransson |  |  | instrumental
+instrumental | 8 | Rainy Night in Tallinn | Ludwig Göransson |  |  | instrumental
+instrumental | 6 | The Mandalorian | Ludwig Göransson |  |  | instrumental
+instrumental | 4 | Light of the Seven | Ramin Djawadi |  |  | instrumental
+instrumental | 5 | Westworld Main Title Theme | Ramin Djawadi |  |  | instrumental
+instrumental | 6 | The Beast | Jóhann Jóhannsson |  |  | instrumental
+instrumental | 9 | Brothers in Arms | Junkie XL |  |  | instrumental
+instrumental | 7 | In Motion | Trent Reznor, Atticus Ross |  |  | instrumental
+instrumental | 4 | Hand Covers Bruise | Trent Reznor, Atticus Ross |  |  | instrumental
+instrumental | 6 | Lux Aeterna | Clint Mansell |  |  | instrumental
+instrumental | 4 | Bathroom Dance | Hildur Guðnadóttir |  |  | instrumental
+instrumental | 5 | Severance Main Title | Theodore Shapiro |  |  | instrumental
+
 # Banger Chill: your "banger chill" playlist (10 Nov 2026).
 hindi | 5 | Jo Tere Sang | Mustafa Zahid, Jeet Gannguli |  |  | chill
 hindi | 5 | Chaahat | Rahat Fateh Ali Khan, Jeet Gannguli |  |  | chill
