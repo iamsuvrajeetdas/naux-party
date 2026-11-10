@@ -62,8 +62,7 @@
   .mono { font: 800 12px/1.25 var(--ui); letter-spacing: .12em; text-transform: uppercase; }
   .dim { color: var(--ink-soft); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  kbd { font: inherit; opacity: .55; margin-left: .45em; }
-  @media (hover: none) { kbd, .keys { display: none; } }
+  @media (hover: none) { .keys { display: none; } }
 
   /* Clay surfaces and controls */
   .surface, .clay { background-color: var(--c, var(--clay)); background-image: var(--grain), var(--lit);
@@ -384,8 +383,8 @@
     <p id="why" class="why mono"></p>
     <div id="find" class="find surface" hidden>
       <span id="find-tag" class="find-tag"></span>
-      <button id="keep-find" class="clay sage" type="button" aria-keyshortcuts="K">Keep it<kbd>K</kbd></button>
-      <button id="skip-find" class="clay terra" type="button" aria-keyshortcuts="X">Skip it<kbd>X</kbd></button>
+      <button id="keep-find" class="clay sage" type="button" aria-keyshortcuts="K" title="Keep this new find in your songs (key K)">Keep it</button>
+      <button id="skip-find" class="clay terra" type="button" aria-keyshortcuts="X" title="Not for me: it never plays again (key X)">Skip it</button>
     </div>
   </div>
   <div class="deck">
@@ -414,18 +413,18 @@
           </button>
         </div>
         <div class="ctl" role="group" aria-label="Switches">
-          <button id="mute" class="clay slate" type="button" aria-pressed="false" aria-keyshortcuts="M"><i class="bead" aria-hidden="true"></i>Mute<kbd>M</kbd></button>
-          <button id="whole" class="clay heather" type="button" aria-pressed="false" aria-keyshortcuts="W"><i class="bead" aria-hidden="true"></i>Whole song<kbd>W</kbd></button>
+          <button id="mute" class="clay slate" type="button" aria-pressed="false" aria-keyshortcuts="M" title="Mute the music; the set keeps going (key M)"><i class="bead" aria-hidden="true"></i>Mute</button>
+          <button id="whole" class="clay heather" type="button" aria-pressed="false" aria-keyshortcuts="W" title="Play this song to its end (key W)"><i class="bead" aria-hidden="true"></i>Whole song</button>
         </div>
         <div class="ctl" role="group" aria-label="Teach it">
-          <button id="mark" class="clay sage" type="button" aria-keyshortcuts="C">Mark drop<kbd>C</kbd></button>
-          <button id="mark-end" class="clay sand" type="button" aria-keyshortcuts="E">Mark end<kbd>E</kbd></button>
-          <button id="tap" class="clay terra" type="button" aria-keyshortcuts="T">Tap beat<kbd>T</kbd></button>
+          <button id="mark" class="clay sage" type="button" aria-keyshortcuts="C" title="Press when the best part kicks in: next time this song starts there (key C)">Best part here</button>
+          <button id="mark-end" class="clay sand" type="button" aria-keyshortcuts="E" title="Ends this song now, and next time it stops here (key E)">End it here</button>
+          <button id="tap" class="clay terra" type="button" aria-keyshortcuts="T" title="Tap along with the beat four times, so song changes land on it (key T)">Tap the beat</button>
         </div>
         <div class="ctl" role="group" aria-label="Screen">
-          <button id="full" class="clay slate" type="button" aria-pressed="false" aria-keyshortcuts="F">Full screen<kbd>F</kbd></button>
+          <button id="full" class="clay slate" type="button" aria-pressed="false" aria-keyshortcuts="F" title="Fill the whole screen (key F)">Full screen</button>
           <button id="share" class="clay sage" type="button">Copy link</button>
-          <button id="stop" class="clay terra" type="button" aria-keyshortcuts="Escape">Stop<kbd>Esc</kbd></button>
+          <button id="stop" class="clay terra" type="button" aria-keyshortcuts="Escape" title="Stop and go back to the scenes; you can resume (key Esc)">Stop</button>
         </div>
       </div>
       <div class="timeline-row">
@@ -1093,7 +1092,7 @@ function markDrop() {
   const sec = Math.round((players[front].getCurrentTime?.() ?? 0) * 10) / 10;
   record("cue", song, { sec });
   const where = mmss(Math.round(sec));
-  say(songLength() ? `Marked. From now on "${song.title}" starts at ${where}.` : `Marked at ${where}. When songs play as clips, "${song.title}" starts there.`);
+  say(songLength() ? `Best part saved. From now on "${song.title}" starts at ${where}.` : `Best part saved at ${where}. When songs play as clips, "${song.title}" starts there.`);
 }
 
 // Marks where the song should stop, however long that makes it, and moves on from here now.
@@ -1104,7 +1103,7 @@ function markEnd() {
   if (sec < current.startSeconds + 10) return say("That's too close to where it started. Mark the end a little later.");
   record("end", song, { sec });
   const where = mmss(Math.round(sec));
-  say(songLength() ? `Marked. From now on "${song.title}" stops at ${where}.` : `Marked at ${where}. When songs play as clips, "${song.title}" stops there.`);
+  say(songLength() ? `End saved. From now on "${song.title}" stops at ${where}.` : `End saved at ${where}. When songs play as clips, "${song.title}" stops there.`);
   const style = set[at + 1] ? transitionFor(song, set[at + 1]) : "ease";
   leave(style, 2 * beatOf(song));
 }
