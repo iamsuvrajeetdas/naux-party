@@ -3,8 +3,8 @@
 // only lets an app in development mode work for the 5 people its owner adds in the dashboard, and the owner
 // needs Premium; everyone else uses Copy for Spotify.
 
-// shortcut: one client ID baked in, from the owner's app in the Spotify dashboard; empty hides Save to Spotify.
-export const SPOTIFY_CLIENT_ID = "";
+// The owner's app in the Spotify dashboard. A client ID is public (this flow has no secret); empty hides the button.
+export const SPOTIFY_CLIENT_ID = "1503d30c3bd44d0b8a3a1f4b0411e655";
 
 const AUTHORIZE = "https://accounts.spotify.com/authorize";
 const TOKEN = "https://accounts.spotify.com/api/token";
