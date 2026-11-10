@@ -89,6 +89,27 @@ export function planSet(songs, {
   return set;
 }
 
+// When New finds changes, the set keeps your songs in their order: its new finds come out, then one goes back in
+// after every `findGap` of your songs (none for 0). The finds it already had go back first, then others that suit
+// the scene, each the closest in energy to the song before it.
+export function placeFinds(set, songs, { scene, languages, findGap, prefs = null }) {
+  const isNew = (s) => Boolean(s.find) && !prefs?.kept.has(s.id);
+  const own = set.filter((s) => !isNew(s));
+  if (!findGap) return own;
+  const had = set.filter(isNew);
+  const inSet = new Set(set.map((s) => s.id));
+  const others = songs.filter((s) => isNew(s) && !inSet.has(s.id) && languages.includes(s.language) && !prefs?.blocked.has(s.id) && sceneCost(scene, s) <= 0.5);
+  const placed = [];
+  own.forEach((song, i) => {
+    placed.push(song);
+    if ((i + 1) % findGap || (!had.length && !others.length)) return;
+    if (had.length) return placed.push(had.shift());
+    const k = others.reduce((best, s, j) => (Math.abs(s.energy - song.energy) < Math.abs(others[best].energy - song.energy) ? j : best), 0);
+    placed.push({ ...others.splice(k, 1)[0], standIn: false });
+  });
+  return placed;
+}
+
 function closest(candidates, score, previous, random) {
   if (!candidates.length) return null;
   const spaced = previous ? candidates.filter((s) => leadArtist(s.artist) !== leadArtist(previous.artist)) : candidates;

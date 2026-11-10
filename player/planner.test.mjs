@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SCENES } from "./rules.js";
-import { moodCost, planSet, sceneCost, setNote, targetEnergy, tempoGap, transitionFor } from "./planner.js";
+import { moodCost, placeFinds, planSet, sceneCost, setNote, targetEnergy, tempoGap, transitionFor } from "./planner.js";
 import { learn } from "./taste.js";
 
 const first = () => 0; // always take the first tie, so tests are repeatable
@@ -110,4 +110,18 @@ test("what you skip sinks, and a skipped find never comes back", () => {
   assert.deepEqual(planSet(songs, { languages: ["hindi"], scene: "laps", count: 2, prefs: passed }, first).map((s) => s.id), ["y", "x"]);
   const skipped = learn([{ t: "skip", id: "x" }]);
   assert.deepEqual(planSet(songs, { languages: ["hindi"], scene: "laps", count: 2, prefs: skipped }, first).map((s) => s.id), ["y"]);
+});
+
+test("placeFinds adds or takes out new finds and leaves your own songs in their order", () => {
+  const mine = Array.from({ length: 12 }, (_, k) => ({ id: `own${k}`, energy: 7, mood: "party", language: "hindi", artist: `A${k}` }));
+  const find = (id, energy) => ({ id, find: true, energy, mood: "party", language: "hindi", artist: id });
+  const had = find("findA", 8);
+  const set = [...mine.slice(0, 6), had, ...mine.slice(6)];
+  const songs = [...set, find("findB", 4), find("findC", 7), { ...find("findD", 7), language: "english" }];
+  const opts = { scene: "fullOn", languages: ["hindi"] };
+  const more = placeFinds(set, songs, { ...opts, findGap: 3 });
+  assert.deepEqual(more.filter((s) => !s.find).map((s) => s.id), mine.map((s) => s.id)); // your songs, same order
+  assert.deepEqual(more.filter((s) => s.find).map((s) => s.id), ["findA", "findC", "findB"]); // the one it had, then the closest in energy
+  assert.equal(more.findIndex((s) => s.id === "findA"), 3); // after your first three songs
+  assert.deepEqual(placeFinds(set, songs, { ...opts, findGap: 0 }).map((s) => s.id), mine.map((s) => s.id)); // Off takes them out
 });

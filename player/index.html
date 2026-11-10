@@ -138,9 +138,9 @@
   legend { padding: 0 0 10px; }
   .chips { display: flex; flex-wrap: wrap; gap: 14px 10px; padding-bottom: 6px; }
   .chip { padding: 0 14px; gap: 8px; border-radius: 22px 19px 21px 20px / 20px 22px 19px 21px; cursor: pointer; }
-  .chip::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: rgb(0 0 0 / .22); box-shadow: inset 1px 2px 3px rgb(0 0 0 / .3); }
-  .chip:has(input:checked) { transform: translateY(5px); box-shadow: var(--pressed), 0 2px 0 var(--d), 0 6px 10px rgb(0 0 0 / .3); }
-  .chip:has(input:checked)::before { background: var(--ink-dark); box-shadow: 0 0 0 3px rgb(255 240 220 / .6); }
+  .chip::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 2px rgb(28 21 18 / .4); }
+  .chip:has(input:checked) { transform: translateY(5px); filter: brightness(.9); box-shadow: var(--pressed), 0 2px 0 var(--d), 0 6px 10px rgb(0 0 0 / .3); }
+  .chip:has(input:checked)::before { background: #ff7a3d; box-shadow: 0 0 0 2px var(--ink-dark), 0 0 10px #ff7a3d; }
   .chip input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
   .chip:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 4px; }
   .chip small { font: 700 11px/1 var(--ui); color: rgb(28 21 18 / .72); }
@@ -342,6 +342,7 @@
       </p>
       <p class="take-row">
         <a id="yt-list" class="clay terra" href="https://www.youtube.com/" target="_blank" rel="noopener">Open on YouTube</a>
+        <button id="save-spotify" class="clay sage" type="button" hidden>Save to Spotify</button>
         <button id="copy-list" class="clay slate" type="button">Copy for Spotify</button>
         <button id="save-list" class="clay sand" type="button">Save the list</button>
       </p>
@@ -445,12 +446,13 @@
 <script src="https://www.youtube.com/iframe_api"></script>
 <script type="module">
 import { DEFAULT_SCENE, FIND_GAPS, LANGUAGES, MAX_BOOST, SCENES, SONG_LENGTHS, STALL_SECONDS, TRANSITIONS, tempoOf } from "./rules.js";
-import { TRANSITION_WORDS, planSet, setNote, transitionFor } from "./planner.js";
+import { TRANSITION_WORDS, placeFinds, planSet, setNote, transitionFor } from "./planner.js";
 import { clipWindow, readShare, restoreParty, saveParty, shareHash } from "./party.js";
 import { bridge, clickSounds, muteFx, popFx, squishFx, unlockFx } from "./fx.js";
 import { artColors, clayTones, shades } from "./display.js";
 import { learn, learnedNote } from "./taste.js";
 import { FEELS, MAX_SCENES, feelOf, guessScene, readSetup, setupHash, songLines, songsMarkdown, toScene, youtubeListUrl } from "./scenes.js";
+import { SPOTIFY_CLIENT_ID, authorizeUrl, challengeFor, exchangeCode, makeVerifier, savePlaylist } from "./spotify.js";
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = "partyPlayer.party";
@@ -523,6 +525,7 @@ try {
   renderOptions();
   useMode(mine.length ? "yours" : "party");
   loadSharedOrSaved();
+  finishSpotify();
 } catch (e) {
   notice(`Couldn't load catalogue.json (${e.message}).`);
 }
@@ -545,6 +548,8 @@ $("modes").addEventListener("change", (e) => { if (e.target.name === "mode") use
 $("fits").onclick = soundsRight;
 $("reshuffle").onclick = changeIt;
 $("copy-list").onclick = copyList;
+$("save-spotify").hidden = !SPOTIFY_CLIENT_ID;
+$("save-spotify").onclick = saveToSpotify;
 $("save-list").onclick = saveList;
 $("more").onclick = () => nudge(1);
 $("less").onclick = () => nudge(-1);
@@ -559,7 +564,11 @@ $("full").hidden = !document.fullscreenEnabled;
 $("full").onclick = toggleFull;
 document.addEventListener("fullscreenchange", () => $("full").setAttribute("aria-pressed", String(Boolean(document.fullscreenElement))));
 $("tune").addEventListener("change", (e) => {
-  if (["language", "length", "finds"].includes(e.target.name)) plan();
+  if (e.target.name === "length") renderSummary(); // the same songs; only how long each plays changes
+  else if (e.target.name === "finds") { // finds go in or come out; your songs keep their order
+    set = placeFinds(set, catalogue, { scene, languages: chosenLanguages(), findGap: findGap(), prefs });
+    renderOrder(false);
+  } else if (e.target.name === "language") plan();
 });
 
 document.addEventListener("keydown", (e) => {
@@ -859,16 +868,20 @@ function renderOrder(shared) {
     li.append(el("span", "mono", pad(n + 1)), song, tags);
     return li;
   }));
-  const finds = set.filter(isNewFind).length;
-  $("summary").textContent = set.length
-    ? `${set.length} lined up · ${minutes()}${finds ? ` · ${finds} new` : ""} · keeps going till you stop`
-    : "Pick at least one language";
+  renderSummary();
   $("tune-note").textContent = setNote(set) ?? "";
   $("learned").textContent = learnedNote(prefs, scene) ?? "Keep or skip new finds as they play, and it learns what you like in each scene.";
   $("take").hidden = !set.length;
   $("yt-list").href = youtubeListUrl(set);
   $("take-note").textContent = "";
   updateStart();
+}
+
+function renderSummary() {
+  const finds = set.filter(isNewFind).length;
+  $("summary").textContent = set.length
+    ? `${set.length} lined up · ${minutes()}${finds ? ` · ${finds} new` : ""} · keeps going till you stop`
+    : "Pick at least one language";
 }
 
 function updateStart() {
@@ -1409,6 +1422,76 @@ async function copyList() {
     $("take-note").textContent = `Copied ${set.length} songs as "Artist - Title" lines. Paste them into a playlist import tool to make a Spotify playlist.`;
   } catch {
     prompt("Copy these songs:", songLines(set));
+  }
+}
+
+// Save to Spotify: signs in with Spotify the first time (the page comes back here with a code), then makes the
+// playlist in the listener's own Spotify.
+async function saveToSpotify() {
+  const job = { name: `${SCENES[scene].name} · Party Room`, songs: set.map(({ title, artist }) => ({ title, artist })) };
+  const session = readSession("partyRoom.spotify");
+  if (session?.expiresAt > Date.now()) return runSpotify(session.token, job);
+  const verifier = makeVerifier();
+  const state = makeVerifier();
+  writeSession("partyRoom.spotifyJob", { ...job, verifier, state });
+  location.href = authorizeUrl({ clientId: SPOTIFY_CLIENT_ID, redirectUri: spotifyReturn(), challenge: await challengeFor(verifier), state });
+}
+
+// Back from Spotify's sign-in: trade the code for a token, then save the set that was waiting.
+async function finishSpotify() {
+  const params = new URLSearchParams(location.search);
+  if (!params.has("code") && !params.has("error")) return;
+  const job = readSession("partyRoom.spotifyJob");
+  writeSession("partyRoom.spotifyJob", null);
+  history.replaceState(null, "", location.pathname); // the code works once; keep it out of the address
+  if (!job || params.get("state") !== job.state) return notice("Spotify didn't connect. Press Save to Spotify again.");
+  if (params.has("error")) return notice(`Spotify didn't connect (${params.get("error")}).`);
+  try {
+    const session = await exchangeCode({ clientId: SPOTIFY_CLIENT_ID, redirectUri: spotifyReturn(), code: params.get("code"), verifier: job.verifier });
+    writeSession("partyRoom.spotify", session);
+    await runSpotify(session.token, job);
+  } catch (e) {
+    notice(spotifyTrouble(e));
+  }
+}
+
+async function runSpotify(token, job) {
+  const onTune = document.body.dataset.view === "tune";
+  const tell = (text) => (onTune ? ($("take-note").textContent = text) : notice(text));
+  try {
+    const { url, found } = await savePlaylist(token, job.name, job.songs, fetch, (done, total) => tell(`Finding the songs on Spotify: ${done} of ${total}`));
+    const done = `Saved "${job.name}" to your Spotify: ${found} of ${job.songs.length} songs were there.`;
+    if (!onTune) return notice(done, null, { label: "Open in Spotify", run: () => window.open(url, "_blank", "noopener") });
+    $("take-note").replaceChildren(`${done} `, Object.assign(el("a", "", "Open in Spotify"), { href: url, target: "_blank", rel: "noopener" }));
+  } catch (e) {
+    if (e.status === 401) writeSession("partyRoom.spotify", null);
+    tell(spotifyTrouble(e));
+  }
+}
+
+const spotifyReturn = () => `${location.origin}${location.pathname}`; // must match a redirect URI in the Spotify app
+
+function spotifyTrouble(e) {
+  if (e.status === 403) return "Spotify only lets this player save for people its owner has added in Spotify's dashboard. Copy for Spotify works for everyone.";
+  if (e.status === 401) return "Spotify signed you out. Press Save to Spotify again.";
+  if (e.status === 429) return "Spotify is busy. Try again in a minute.";
+  return `Spotify didn't save the playlist (${e.message}).`;
+}
+
+function readSession(key) {
+  try {
+    return JSON.parse(sessionStorage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
+function writeSession(key, value) {
+  try {
+    if (value === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // storage blocked: the sign-in can't carry the set across, so Save to Spotify fails and says so
   }
 }
 
