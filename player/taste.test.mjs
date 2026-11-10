@@ -22,6 +22,8 @@ test("learn turns Keeps, Skips, early skips, full plays and marked drops into pr
   assert.ok(Math.abs(prefCost(prefs, "laps", passed) - 2) < 1e-9); // the mood part is per scene
   assert.equal(prefCost(prefs, "walkout", { id: "k", artist: "Seedhe Maut", mood: "swagger" }), -1.5); // capped
   assert.equal(prefCost(null, "walkout", passed), 0);
+  const whole = learn([{ t: "whole", id: "w", artist: "Shubh", scene: "laps", mood: "swagger" }]);
+  assert.ok(Math.abs(prefCost(whole, "laps", { id: "w", artist: "Shubh", mood: "swagger" }) + 0.7) < 1e-9); // a strong like
   const changed = learn([{ t: "skip", id: "x" }, { t: "keep", id: "x" }]);
   assert.deepEqual([changed.kept.has("x"), changed.blocked.has("x")], [true, false]); // the latest verdict wins
 });

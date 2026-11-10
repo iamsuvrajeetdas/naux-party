@@ -12,8 +12,9 @@ const lengthOr = (n, scene) => (SONG_LENGTHS.includes(n) ? n : SCENES[scene].len
 // known tempo it plays whole 4-bar phrases (at least 8 bars), so it ends where a phrase ends. `preroll` starts it
 // that many seconds early, for a transition that runs it silently up to its drop.
 export function clipWindow(song, length, marks = {}) {
-  const start = marks.start ?? song.start;
   const last = song.duration ? song.duration - 2 : song.end;
+  if (!length) return { videoId: song.id, startSeconds: 0, endSeconds: last }; // the whole song, start to end
+  const start = marks.start ?? song.start;
   const end = marks.end ?? (song.fixed ? song.end : undefined);
   const bpm = marks.bpm ?? song.bpm;
   const want = bpm ? phrase(length, bpm) : length;
@@ -36,7 +37,7 @@ export function readShare(hash, catalogue) {
     .map((id) => ({ ...byId.get(id), standIn: false }));
   if (!set.length) return null;
   const scene = sceneOr(params.get("m"));
-  return { set, scene, length: lengthOr(Number(params.get("len")), scene) };
+  return { set, scene, length: lengthOr(Number(params.get("len") || NaN), scene) }; // no len: the scene's own
 }
 
 export const saveParty = ({ set, at, scene, length, boost, languages }, now = Date.now()) => JSON.stringify({

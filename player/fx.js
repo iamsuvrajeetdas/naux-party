@@ -9,15 +9,26 @@
 // It is all drums and noise, with no pitch, so it never clashes with a song's key.
 let ctx = null;
 let noise = null;
+let master = null; // every transition sound goes through this, so Mute can silence them all
+let muted = false;
 
 // Call from a click: browsers only let a page make sound after the user has interacted with it.
 export function unlockFx() {
   try {
     ctx ??= new AudioContext();
+    if (!master) {
+      master = new GainNode(ctx, { gain: muted ? 0 : 1 });
+      master.connect(ctx.destination);
+    }
     ctx.resume().catch(() => {});
   } catch {
     ctx = null; // no Web Audio here: the songs still play, just without the transition sounds
   }
+}
+
+export function muteFx(on) {
+  muted = on;
+  if (master) master.gain.value = on ? 0 : 1;
 }
 
 // The sound under each kind of strip: noise through a filter that sweeps while the song fades, its level at
@@ -37,7 +48,7 @@ export function bridge(kind, strip, beat) {
   const shape = STRIPS[kind] ?? STRIPS.blend;
   const t = ctx.currentTime;
   const out = new GainNode(ctx); // everything this transition plays goes through here, so it can be cut short
-  out.connect(ctx.destination);
+  out.connect(master);
   const span = Math.max(0.1, strip);
   const source = new AudioBufferSourceNode(ctx, { buffer: noiseBuffer(), loop: true });
   const filter = new BiquadFilterNode(ctx, { type: shape.type, Q: shape.q });

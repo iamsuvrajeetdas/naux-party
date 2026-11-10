@@ -19,6 +19,11 @@ test("a marked drop or end moves the window, so a song can play longer or shorte
   assert.deepEqual(clipWindow(long, 45, { start: 190 }), { videoId: "LK7-_dgAVQE", startSeconds: 190, endSeconds: 198 }); // never past the end
 });
 
+test("length 0 plays the whole song, from the start to the end, whatever was marked", () => {
+  const long = { ...song("LK7-_dgAVQE"), duration: 200 };
+  assert.deepEqual(clipWindow(long, 0, { start: 60, end: 90, preroll: 2 }), { videoId: "LK7-_dgAVQE", startSeconds: 0, endSeconds: 198 });
+});
+
 test("with a known tempo a song plays whole phrases, and a run-up starts it early", () => {
   const tempo = { ...song("LK7-_dgAVQE"), duration: 300, bpm: 120 };
   assert.equal(clipWindow(tempo, 25).endSeconds, 30 + 24); // 12 bars of 2 seconds
@@ -36,6 +41,8 @@ test("a share link carries the songs, scene and length, and ignores anything it 
   const odd = readShare("#set=k4yXQkG2s1E.notAnId.zzzzzzzzzzz&m=constructor&len=9", catalogue);
   assert.deepEqual([odd.set.length, odd.scene, odd.length], [1, "silkBoard", 75]);
   assert.equal(readShare("#set=k4yXQkG2s1E&m=walkout&len=9", catalogue).length, 45); // the scene's own length
+  assert.equal(readShare("#set=k4yXQkG2s1E&m=walkout&len=0", catalogue).length, 0); // whole songs
+  assert.equal(readShare("#set=k4yXQkG2s1E&m=walkout", catalogue).length, 45);
   assert.equal(readShare("", catalogue), null);
 });
 

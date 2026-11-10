@@ -21,7 +21,7 @@ export function transitionFor(a, b) {
   if (rise >= 1 && b.energy >= 7) return "drop";
   return rise <= -2 ? "ease" : "blend";
 }
-const TRANSITION_WORDS = { drop: "drops in", blend: "blends in", ease: "eases in" };
+export const TRANSITION_WORDS = { drop: "drops in", blend: "blends in", ease: "eases in", cut: "cuts in" };
 
 export const targetEnergy = (scene, slot, boost = 0) =>
   clamp(SCENES[scene].target(slot) + clamp(boost, -MAX_BOOST, MAX_BOOST), 1, 10);

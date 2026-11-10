@@ -71,7 +71,7 @@ export const MOOD_FLOW = {
   "chill|romance": 0, "chill|heartache": 0, "chill|throwback": 1, "chill|midnight": 1, "chill|dreamy": 1,
 };
 
-export const SONG_LENGTHS = [25, 45, 75]; // seconds of each song that play; the page offers these
+export const SONG_LENGTHS = [25, 45, 75, 0]; // seconds of each song that play; 0 = the whole song
 export const STALL_SECONDS = 30; // longer than a typical ad, so only a song that is really stuck gets skipped
 
 // How the DJ moves from one song to the next, in beats of the next song's tempo (fx.js has the shape; planner.js
