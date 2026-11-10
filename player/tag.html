@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Song tagger</title>
+<!-- Served by tagger.mjs on this Mac only (node player/tagger.mjs). Saves go into songs.txt and catalogue.json. -->
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0f0f14; --panel: #191921; --raised: #24242f; --line: #30303d;
+    --text: #f2f2f6; --muted: #a6a6b5; --accent: #ff4f8b; --accent-ink: #1c0711; --gold: #ffb547;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg); }
+  main { display: grid; grid-template-columns: minmax(250px, 1fr) minmax(0, 2fr); gap: 18px; max-width: 1200px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .hint { color: var(--muted); margin: 0 0 12px; }
+  #songs { list-style: none; margin: 0; padding: 0; max-height: calc(100vh - 120px); overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+  #songs button { width: 100%; text-align: left; background: none; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; }
+  #songs button[aria-current="true"] { background: var(--raised); box-shadow: inset 3px 0 0 var(--accent); }
+  #songs small { display: block; color: var(--muted); font-size: 12px; }
+  #player { display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 200px; border: 0; border-radius: 10px; background: #000; }
+  .title { font-size: 20px; font-weight: 700; margin: 10px 0 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 0; }
+  .label { width: 92px; color: var(--muted); }
+  button { font: inherit; background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+  button[aria-pressed="true"], button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  kbd { font: 12px ui-monospace, monospace; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; opacity: 0.75; }
+  .time { font-variant-numeric: tabular-nums; font-size: 18px; min-width: 72px; }
+  #status { color: var(--gold); min-height: 1.5em; }
+  .small { color: var(--muted); font-size: 13px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } #songs { max-height: 40vh; } }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>Song tagger</h1>
+    <p class="hint">Pick a song, mark its best part, set energy and mood, tap the tempo, then save.</p>
+    <ol id="songs"></ol>
+  </section>
+  <section>
+    <div id="player"></div>
+    <p id="title" class="title"></p>
+    <div class="row">
+      <span id="time" class="time">0:00.0</span>
+      <button id="play">Play / pause <kbd>Space</kbd></button>
+      <button id="back">−5 s <kbd>←</kbd></button>
+      <button id="ahead">+5 s <kbd>→</kbd></button>
+    </div>
+    <div class="row">
+      <span class="label">Best part</span>
+      <button id="mark-start">Starts here <kbd>[</kbd></button>
+      <button id="mark-end">Ends here <kbd>]</kbd></button>
+      <button id="play-clip">Play it <kbd>C</kbd></button>
+      <span id="clip"></span>
+    </div>
+    <div id="energy" class="row" role="group" aria-label="Energy, keys 1 to 0"><span class="label">Energy <kbd>1–0</kbd></span></div>
+    <div id="moods" class="row" role="group" aria-label="Mood"><span class="label">Mood <kbd>M</kbd></span></div>
+    <div class="row">
+      <span class="label">Tempo</span>
+      <button id="tap">Tap with the beat <kbd>T</kbd></button>
+      <span id="bpm"></span>
+      <button id="clear-bpm">Clear</button>
+    </div>
+    <div class="row">
+      <button id="save" class="primary">Save <kbd>Enter</kbd></button>
+      <button id="prev">Previous <kbd>P</kbd></button>
+      <button id="next">Next <kbd>N</kbd></button>
+    </div>
+    <p id="status" aria-live="polite"></p>
+    <p class="small">Saves go into songs.txt and catalogue.json on this Mac. Redeploy the player to put them online.</p>
+  </section>
+</main>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script type="module">
+import { MOODS } from "./rules.js";
+
+const $ = (id) => document.getElementById(id);
+const songs = await (await fetch("/songs")).json();
+let at = 0;
+let tags = null;
+let taps = [];
+let player = null;
+
+const clock = (s) => {
+  const t = Math.max(0, s);
+  return `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+};
+const now = () => player?.getCurrentTime?.() ?? 0;
+const say = (text) => { $("status").textContent = text; };
+
+for (let n = 1; n <= 10; n++) {
+  $("energy").append(Object.assign(document.createElement("button"), { textContent: String(n), onclick: () => setTag("energy", n) }));
+}
+for (const mood of MOODS) {
+  $("moods").append(Object.assign(document.createElement("button"), {
+    textContent: mood, onclick: () => setTag("mood", tags.mood === mood ? "" : mood),
+  }));
+}
+
+function select(n, play) {
+  at = (n + songs.length) % songs.length;
+  const s = songs[at];
+  tags = { energy: s.energy, mood: s.mood ?? "", bpm: s.bpm ?? null, start: s.start, end: s.end };
+  taps = [];
+  $("title").textContent = `${s.title} · ${s.artist}`;
+  const video = { videoId: s.id, startSeconds: s.start };
+  if (play) player.loadVideoById(video);
+  else player.cueVideoById(video);
+  renderList();
+  renderTags();
+  say("");
+}
+
+function renderList() {
+  $("songs").replaceChildren(...songs.map((s, n) => {
+    const button = document.createElement("button");
+    button.append(s.title, Object.assign(document.createElement("small"), {
+      textContent: `${s.artist} · energy ${s.energy} · ${s.mood ?? "no mood"} · ${s.bpm ? `${s.bpm} BPM` : "no tempo"} · ${clock(s.start)}–${clock(s.end)}`,
+    }));
+    button.setAttribute("aria-current", String(n === at));
+    button.onclick = () => select(n, true);
+    const li = document.createElement("li");
+    li.append(button);
+    return li;
+  }));
+  $("songs").children[at]?.scrollIntoView({ block: "nearest" });
+}
+
+function renderTags() {
+  for (const b of $("energy").querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.textContent) === tags.energy));
+  for (const b of $("moods").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.textContent === tags.mood));
+  $("clip").textContent = `${clock(tags.start)} to ${clock(tags.end)} (${Math.round(tags.end - tags.start)} s)`;
+  $("bpm").textContent = tags.bpm ? `${tags.bpm} BPM` : taps.length ? `${taps.length} taps…` : "not set";
+}
+
+function setTag(key, value) {
+  tags[key] = value;
+  renderTags();
+}
+
+// Tempo from the taps: the average gap over the last 9, once there are 4. A 2-second pause starts over.
+function tap() {
+  const t = performance.now();
+  if (taps.length && t - taps.at(-1) > 2000) taps = [];
+  taps = [...taps, t].slice(-9);
+  if (taps.length >= 4) {
+    const bpm = Math.round(60000 / ((taps.at(-1) - taps[0]) / (taps.length - 1)));
+    if (bpm >= 40 && bpm <= 220) tags.bpm = bpm;
+  }
+  renderTags();
+}
+
+async function save() {
+  const s = songs[at];
+  const body = { ...tags, start: Math.round(tags.start), end: Math.round(tags.end) };
+  const res = await fetch(`/songs/${s.row}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const out = await res.json().catch(() => ({ error: `The tagger answered ${res.status}.` }));
+  if (!res.ok) return say(out.error);
+  Object.assign(s, { energy: body.energy, mood: body.mood || null, bpm: body.bpm, start: body.start, end: body.end });
+  renderList();
+  say(`Saved ${s.title}.`);
+}
+
+const actions = {
+  " ": () => (player.getPlayerState() === YT.PlayerState.PLAYING ? player.pauseVideo() : player.playVideo()),
+  ArrowLeft: () => player.seekTo(Math.max(0, now() - 5), true),
+  ArrowRight: () => player.seekTo(now() + 5, true),
+  "[": () => {
+    tags.start = now();
+    if (tags.end - tags.start < 5) tags.end = Math.min(tags.start + 75, (player.getDuration() || Infinity) - 1);
+    renderTags();
+  },
+  "]": () => setTag("end", now()),
+  c: () => player.loadVideoById({ videoId: songs[at].id, startSeconds: tags.start, endSeconds: tags.end }),
+  m: () => setTag("mood", MOODS[(MOODS.indexOf(tags.mood) + 1) % MOODS.length]),
+  t: tap,
+  Enter: save,
+  n: () => select(at + 1, true),
+  p: () => select(at - 1, true),
+};
+
+$("play").onclick = actions[" "];
+$("back").onclick = actions.ArrowLeft;
+$("ahead").onclick = actions.ArrowRight;
+$("mark-start").onclick = actions["["];
+$("mark-end").onclick = actions["]"];
+$("play-clip").onclick = actions.c;
+$("tap").onclick = tap;
+$("clear-bpm").onclick = () => { taps = []; setTag("bpm", null); };
+$("save").onclick = save;
+$("prev").onclick = actions.p;
+$("next").onclick = actions.n;
+
+// After a mouse click, hand the keyboard back to the shortcuts; keyboard users keep their focus.
+document.addEventListener("click", (e) => {
+  const button = e.target.closest("button");
+  if (button && e.detail > 0) button.blur();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (!player || !tags || e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, select, textarea")) return;
+  if (e.target.closest("button") && (e.key === " " || e.key === "Enter")) return; // a focused button does its own job
+  if (/^[0-9]$/.test(e.key)) {
+    e.preventDefault();
+    return setTag("energy", Number(e.key) || 10);
+  }
+  const act = actions[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (act) {
+    e.preventDefault();
+    act();
+  }
+});
+
+function createPlayer() {
+  player = new YT.Player("player", {
+    playerVars: { playsinline: 1, rel: 0, origin: location.origin },
+    events: { onReady: () => (songs.length ? select(0, false) : say("No songs with a YouTube id yet: run build-catalogue.mjs first.")) },
+  });
+}
+
+if (window.YT?.loaded) createPlayer();
+else window.onYouTubeIframeAPIReady = createPlayer;
+setInterval(() => { $("time").textContent = clock(now()); }, 100);
+</script>
+</body>
+</html>

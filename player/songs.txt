@@ -1,35 +1,103 @@
 # The song list. One song per line:
-#   language | energy 1-10 | title | artist | YouTube id (optional) | clip start-end (optional, m:ss-m:ss)
-# Leave the id empty and build-catalogue.mjs finds the official video (needs YOUTUBE_API_KEY in .env.local).
-# No clip means 75 seconds from 0:30. Energies below are first guesses: change any number you disagree with.
+#   language | energy 1-10 | title | artist | YouTube id | clip start-end (m:ss-m:ss) | mood | BPM
+# Only the first four are needed. Leave the id empty and build-catalogue.mjs finds the official video
+# (needs YOUTUBE_API_KEY in .env.local). No clip means 75 seconds from 0:30.
+# Moods are the eight cores of your taste graph (taste/graph.mjs), calm to wild: dreamy, heartache, romance,
+# midnight, throwback, swagger, party, adrenaline. Energies are first guesses by hand and moods are AI
+# suggestions: fix any you disagree with, here or in the tagger (node player/tagger.mjs), which also marks
+# each song's best part and taps its tempo.
 
 # Punjabi pop (ids checked: all played embedded in the 2026-11-09 test)
-punjabi | 8 | Tauba Tauba | Karan Aujla | LK7-_dgAVQE
-punjabi | 6 | Softly | Karan Aujla | cWMxCE2HTag
-punjabi | 6 | Lover | Diljit Dosanjh | mH_LFkWxpI0
-punjabi | 7 | Born To Shine | Diljit Dosanjh | dCmp56tSSmA
-punjabi | 7 | Brown Munde | AP Dhillon, Gurinder Gill, Shinda Kahlon | VNs_cCtdbPc
-punjabi | 5 | Excuses | AP Dhillon, Gurinder Gill | vX2cDW8LUWk
-punjabi | 8 | Lahore | Guru Randhawa | dZ0fwJojhrs
-punjabi | 8 | High Rated Gabru | Guru Randhawa | hjWf8A0YNSE
-punjabi | 4 | Laung Laachi | Mannat Noor | YpkJO_GrCo0
-punjabi | 8 | Daru Badnaam | Kamal Kahlon, Param Singh | bzW9fmwcmG4
+punjabi | 8 | Tauba Tauba | Karan Aujla | LK7-_dgAVQE |  | party
+punjabi | 6 | Softly | Karan Aujla | cWMxCE2HTag |  | midnight
+punjabi | 6 | Lover | Diljit Dosanjh | mH_LFkWxpI0 |  | romance
+punjabi | 7 | Born To Shine | Diljit Dosanjh | dCmp56tSSmA |  | swagger
+punjabi | 7 | Brown Munde | AP Dhillon, Gurinder Gill, Shinda Kahlon | VNs_cCtdbPc |  | swagger
+punjabi | 5 | Excuses | AP Dhillon, Gurinder Gill | vX2cDW8LUWk |  | midnight
+punjabi | 8 | Lahore | Guru Randhawa | dZ0fwJojhrs |  | party
+punjabi | 8 | High Rated Gabru | Guru Randhawa | hjWf8A0YNSE |  | party
+punjabi | 4 | Laung Laachi | Mannat Noor | YpkJO_GrCo0 |  | romance
+punjabi | 8 | Daru Badnaam | Kamal Kahlon, Param Singh | bzW9fmwcmG4 |  | party
 
 # Indian pop (ids checked in the same test)
-hindi | 4 | Kesariya | Arijit Singh | BddP6PYo2gs
-hindi | 3 | Apna Bana Le | Arijit Singh | u2NAuswnTKs
-hindi | 9 | Kala Chashma | Badshah, Neha Kakkar | k4yXQkG2s1E
-hindi | 7 | Nashe Si Chadh Gayi | Arijit Singh | Wd2B8OAotU8
-hindi | 8 | Jhoome Jo Pathaan | Arijit Singh, Sukriti Kakar | YxWlaYCA8MU
-hindi | 8 | What Jhumka? | Arijit Singh, Jonita Gandhi | P1fIdFRnfqw
-hindi | 4 | Raataan Lambiyan | Jubin Nautiyal, Asees Kaur | gvyUuxdRdR4
-hindi | 6 | Chaleya | Arijit Singh, Shilpa Rao | VAdGW7QDJiU
-hindi | 8 | Genda Phool | Badshah, Payal Dev | SD4Z8dlZPd8
-hindi | 8 | Gallan Goodiyaan | Yashita Sharma, Farhan Akhtar | jCEdTq3j-0U
+hindi | 4 | Kesariya | Arijit Singh | BddP6PYo2gs |  | romance
+hindi | 3 | Apna Bana Le | Arijit Singh | u2NAuswnTKs |  | romance
+hindi | 9 | Kala Chashma | Badshah, Neha Kakkar | k4yXQkG2s1E |  | party
+hindi | 7 | Nashe Si Chadh Gayi | Arijit Singh | Wd2B8OAotU8 |  | party
+hindi | 8 | Jhoome Jo Pathaan | Arijit Singh, Sukriti Kakar | YxWlaYCA8MU |  | party
+hindi | 8 | What Jhumka? | Arijit Singh, Jonita Gandhi | P1fIdFRnfqw |  | party
+hindi | 4 | Raataan Lambiyan | Jubin Nautiyal, Asees Kaur | gvyUuxdRdR4 |  | romance
+hindi | 6 | Chaleya | Arijit Singh, Shilpa Rao | VAdGW7QDJiU |  | romance
+hindi | 8 | Genda Phool | Badshah, Payal Dev | SD4Z8dlZPd8 |  | party
+hindi | 8 | Gallan Goodiyaan | Yashita Sharma, Farhan Akhtar | jCEdTq3j-0U |  | party
 
-# Haryanvi (ids found by build-catalogue.mjs on 2026-11-10; all 5 played embedded in a test that day). Add your own below.
-haryanvi | 7 | 52 Gaj Ka Daman | Renuka Panwar | CZt-rVn2BJs
-haryanvi | 8 | Chatak Matak | Renuka Panwar, Sapna Choudhary | s9AICwTKgOg
-haryanvi | 7 | Kabootar | Renuka Panwar | qfSrPyX5Svk
-haryanvi | 7 | Tu Cheez Lajawab | Raju Punjabi | Vi7-HjOtyKA
-haryanvi | 6 | Teri Aakhya Ka Yo Kajal | Sapna Choudhary | GftlBD-Apu8
+# Haryanvi (ids found by build-catalogue.mjs on 2026-11-10; all 5 played embedded in a test that day)
+haryanvi | 7 | 52 Gaj Ka Daman | Renuka Panwar | CZt-rVn2BJs |  | party
+haryanvi | 8 | Chatak Matak | Renuka Panwar, Sapna Choudhary | s9AICwTKgOg |  | party
+haryanvi | 7 | Kabootar | Renuka Panwar | qfSrPyX5Svk |  | party
+haryanvi | 7 | Tu Cheez Lajawab | Raju Punjabi | Vi7-HjOtyKA |  | party
+haryanvi | 6 | Teri Aakhya Ka Yo Kajal | Sapna Choudhary | GftlBD-Apu8 |  | party
+
+# New finds from your taste graph (taste/discover.mjs, 2026-11-10), from the artists' own channels or labels
+english | 8 | Bandit | EsDeeKid | Fy4TYgnaUPQ |  | adrenaline
+english | 8 | Dirty | EsDeeKid | OXZzIIg9RFA |  | adrenaline
+english | 9 | DUMBO | Travis Scott | 8G8Fn0YRjvM |  | adrenaline
+english | 9 | KICK OUT | Travis Scott | EBr7YTNBzoM |  | adrenaline
+hindi | 8 | New Riot | Reble, Parimal Shais | iJ_Tz1pgu5o |  | adrenaline
+punjabi | 7 | Kaali Hoodie | Sidhu Moose Wala, Bohemia | -zvixJnZuUU |  | swagger
+punjabi | 8 | Ghostface Killah | Sidhu Moose Wala | Pq7UxbWeRU0 |  | swagger
+punjabi | 7 | Moves | Shubh | tlkb3cLfaOQ |  | swagger
+punjabi | 8 | Bounce | Shubh | UX740Wf7OUc |  | swagger
+punjabi | 7 | 5-7 | Karan Aujla, Mxrci | x9RC77Oc-0Q |  | swagger
+hindi | 8 | Praying Mantis | Reble | _89zofykirQ |  | swagger
+haryanvi | 8 | Tateeree Phir Se | Badshah, Simran Jaglan, Hiten | gKRZfguyyyg |  | party
+hindi | 8 | Delhi Se Manali | Badshah, Sirazee, Manju Nautiyal | PYmKIMwXsSg |  | party
+punjabi | 8 | Khaand Laggdi | Jasmine Sandlas, Vicky Sandhu | hNRG-CM4_yQ |  | party
+punjabi | 8 | Tang Kurti | Nimaan Sidhu | XbXdyx0QEKg |  | party
+punjabi | 5 | Mangda Wapis Kyun | Talwiinder, Kidjaywest, NDS | S55PhSEMGeg |  | midnight
+punjabi | 5 | Kaatilana | Talwiinder | 3E012y-FEV4 |  | midnight
+punjabi | 5 | Shehar | NDS, Supreme Sidhu | NlvJTRDwj6M |  | midnight
+hindi | 5 | Kyun | Talwiinder, NDS | 12QZKDjDxWU |  | midnight
+punjabi | 4 | Aitbaar | NDS, Izz Chughtai | iX3aXSB8ZuE |  | midnight
+hindi | 5 | Diwali | Vishal Mishra | -ihPZ4WjiVs |  | romance
+hindi | 4 | Tumhein Bhi Humse | Vishal Mishra, Mithoon | 2-WI6cDLaok |  | romance
+hindi | 4 | Tere Ho Jaaye | Mithoon, Papon | ukxgdTnBYGE |  | romance
+hindi | 4 | Phir Kabhi | Arijit Singh | PcLZ6fEsT1Q |  | romance
+hindi | 4 | Akela | Vishal Mishra | fdnL8rPOo5g |  | heartache
+hindi | 4 | Ae Dil Hai Mushkil | Arijit Singh, Pritam | p69iXSTpx_4 |  | heartache
+hindi | 4 | Tera Mera Rishta (New Version) | Mithoon, Mustafa Zahid | 6rvUyBiBtik |  | heartache
+hindi | 5 | Ve Junoon | Vishesh Bhatt, Mithoon | HX1EXb5kWwY |  | heartache
+hindi | 5 | Bhar Do Jholi Meri | Adnan Sami | zk0-f92gg9A |  | heartache
+assamese | 3 | Tumaloi Barasa | Shankuraj Konwar | ATUxny3AJaA |  | dreamy
+assamese | 3 | Kar Agomon | Shankuraj Konwar | Zfe6z1RaUUE |  | dreamy
+hindi | 4 | Ae Ajnabee | Aditya Rikhari, Ravator, Kutle Khan | ut1rfURWyCo |  | dreamy
+hindi | 3 | Khat | Navjot Ahuja | KrJ5c-Egz-U |  | dreamy
+hindi | 4 | Bairan | Banjaare | kyqJ_FId-_w |  | dreamy
+hindi | 4 | Pehle Pyaar Ka Pehla Gham | Kavita Krishnamurthy | btCJ7ntx51k |  | throwback
+hindi | 4 | Yeh Dil Sun Raha Hai | Kavita Krishnamurthy | 2gZmDKzsp_I |  | throwback
+hindi | 6 | Na Jane Kahan Se | Amit Kumar, Kavita Krishnamurthy | G1iss_Lze48 |  | throwback
+hindi | 5 | Bheegi Bheegi Raaton Mein | Adnan Sami | VLIgq8nsfis |  | throwback
+hindi | 6 | Kabhi To Nazar Milao | Adnan Sami, Asha Bhosle | 84k0Dk1xAdg |  | throwback
+
+# Adrenaline from your own playlist (the taste graph's adrenaline segment), for the scenes that run on it:
+# Office Nikal, Call Se Pehle, Paani Mein Aag, Kaam Khatam and Full On. Ids found by build-catalogue.mjs.
+english | 8 | STORM II | GENER8ION, Yung Lean | x6_mbnsh6VU |  | adrenaline
+english | 8 | Century | EsDeeKid | vVllJT_n380 |  | adrenaline
+english | 10 | FE!N | Travis Scott, Playboi Carti | B9synWjqBn8 |  | adrenaline
+english | 9 | Phantom | EsDeeKid, Rico Ace | qxSSp3pefos |  | adrenaline
+english | 8 | Trance | Metro Boomin, Travis Scott, Young Thug | TxUdlC0057s |  | adrenaline
+english | 8 | redrum | 21 Savage | U4mADkt6o-M |  | adrenaline
+english | 10 | CARNIVAL | ¥$, Kanye West, Ty Dolla $ign | pEskP0ulPlA |  | adrenaline
+english | 8 | Pray For Me | The Weeknd, Kendrick Lamar | T0pYq_Saf7g |  | adrenaline
+english | 8 | WE ON GO | BIA | Zc4r7GGXAvw |  | adrenaline
+english | 8 | MY EYES | Travis Scott | pildU9lK6vM |  | adrenaline
+english | 8 | Runnin | 21 Savage, Metro Boomin | ZZ6VhTBcc-c |  | adrenaline
+english | 9 | Bones | Imagine Dragons | TO-_3tck2tg |  | adrenaline
+english | 8 | Griddlë | Yeat, Don Toliver | _H0yAU3IP5I |  | adrenaline
+punjabi | 9 | Devil | Sidhu Moose Wala | q6pt_pIOz4E |  | adrenaline
+english | 9 | Let's Go | Key Glock | edWai5oPMoQ |  | adrenaline
+punjabi | 9 | NYPD | Baggh-e SMG, Farmaan SMG, BIG KAY SMG | a5RhLw9SqJE |  | adrenaline
+english | 9 | WORTH NOTHING | TWISTED, Oliver Tree | neOQ8s60sHU |  | adrenaline
+english | 10 | MURDER IN MY MIND | Kordhell | w-sQRS-Lc9k |  | adrenaline
+punjabi | 9 | Bexley Road | Baggh-e SMG, BIG KAY SMG, Farmaan SMG | -m6EyeimyBA |  | adrenaline
+hindi | 9 | Nanchaku | Seedhe Maut, MC STAN | VjJtH7xM8G4 |  | adrenaline

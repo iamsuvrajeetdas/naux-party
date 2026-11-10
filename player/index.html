@@ -2,163 +2,663 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Party player</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0c">
+<title>Party Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <!--
-  The Party room's core as a static page: pick languages and a moment, get a set from catalogue.json, and
-  play it with the next song already loaded in a second player. Serve this folder over http (YouTube needs
-  a Referer, so file:// won't work):   python3 -m http.server 8791 -d player   then open http://localhost:8791
+  The Party room as a static page, in three steps: pick a scene of your day, tune it (languages, how long each
+  song plays), then the show: a full-screen display that plays the set like a DJ. The brain (planner.js) picks
+  each song by scene, energy, mood and tempo, and the next song waits, loaded, in a second player. Serve this
+  folder over http (YouTube needs a Referer, so file:// won't work):
+    python3 -m http.server 8791 -d player   then open http://localhost:8791
+  YouTube's rules shape the show: one player plays at a time, a player only starts while more than half of it is
+  on screen, nothing sits in front of a player, and each is at least 200 x 200 px. So the video stays as a small
+  screen, and the waiting player is parked outside that screen's frame, clipped from view, until it swaps in.
 -->
 <style>
-  :root { color-scheme: light; }
-  body { font: 15px/1.45 system-ui, sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; color: #1a1a1a; background: #fff; }
-  fieldset { border: 1px solid #ddd; border-radius: 8px; margin: 10px 0; }
-  label { margin-right: 14px; display: inline-block; }
-  button { font: inherit; padding: 6px 14px; margin: 4px 6px 4px 0; }
-  /* Both players share one spot. The front one plays; the back one waits with the next song loaded and
-     only starts once it is in front, so a single visible player plays at a time (YouTube's rules). */
-  .stage { position: relative; width: 100%; max-width: 640px; aspect-ratio: 16 / 9; margin: 12px 0; background: #000;
-           min-height: 200px; /* YouTube's minimum player size; 16:9 on a small phone is shorter than that */ }
-  .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .stage iframe.front { z-index: 2; }
-  .stage iframe.back { z-index: 1; }
-  #set li.now { font-weight: 600; }
-  #set li.done { color: #888; }
-  .stand-in, #note { color: #8a5a00; }
+  :root {
+    color-scheme: dark;
+    --bg: #0b0b0c; --ink: #f2eee6; --dim: #9a968f; --rule: #2c2b29; --on-color: #0b0b0c;
+    --scene: #e8553d; /* the scene being tuned or played */
+    --live: #f2eee6; /* from the playing song's artwork, made readable on the dark page */
+    --beat: .6s;
+    --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --ease: cubic-bezier(.7, 0, .2, 1);
+    --gutter: clamp(16px, 2.4vw, 32px);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font: 400 16px/1.4 var(--display); -webkit-font-smoothing: antialiased; }
+  body[data-view="tune"], body[data-view="show"] { overflow: hidden; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .45; }
+  :focus-visible { outline: 2px solid var(--live); outline-offset: 3px; }
+  p { margin: 0; }
+  .mono { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: .07em; text-transform: uppercase; }
+  .dim { color: var(--dim); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  kbd { font: inherit; opacity: .6; margin-left: .7em; }
+  @media (hover: none) { kbd, .keys { display: none; } }
+  .btn { appearance: none; background: none; border: 1px solid currentColor; padding: 10px 14px 9px;
+    font: 500 12px/1 var(--mono); letter-spacing: .07em; text-transform: uppercase; }
+  .btn:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .btn-solid { background: var(--ink); color: var(--bg); }
+
+  /* 1. The board of scenes, numbered in the order a day runs */
+  .pick { min-height: 100svh; padding: 18px var(--gutter) 48px; }
+  .masthead { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-bottom: 12px; }
+  .wordmark { margin: 0; font-size: 15px; font-weight: 900; letter-spacing: .03em; text-transform: uppercase; font-variation-settings: "wdth" 125; }
+  .notice { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between;
+    border: 1px solid var(--ink); padding: 12px 14px; margin-top: 10px; font-size: 17px; }
+  .notice-actions { display: flex; gap: 8px; }
+  .board-head { display: flex; justify-content: space-between; margin: 26px 0 0; padding-bottom: 8px; color: var(--dim); }
+  .board { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+  .board li { border-bottom: 1px solid var(--rule); }
+  .row { appearance: none; border: 0; background: none; width: 100%; text-align: left; position: relative; isolation: isolate;
+    display: grid; grid-template-columns: 3.2ch minmax(0, 1fr) auto; align-items: center; gap: 0 clamp(12px, 2vw, 28px);
+    padding: 8px 0 5px; transition: color .2s; }
+  .row::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--gutter)); z-index: -1; background: var(--scene);
+    transform: scaleY(0); transform-origin: 50% 100%; transition: transform .32s var(--ease); }
+  .row:hover, .row:focus-visible { color: var(--on-color); outline: none; }
+  .row:hover::before, .row:focus-visible::before { transform: none; }
+  .num { align-self: start; padding-top: 1.1em; font: 500 13px/1 var(--mono); }
+  .name { display: block; overflow: hidden; white-space: nowrap; text-transform: uppercase;
+    font-size: clamp(40px, 7.6vw, 128px); font-weight: 800; line-height: .92;
+    font-variation-settings: "wdth" 62; transition: font-variation-settings .45s var(--ease); }
+  .name > span { display: inline-block; }
+  .row:hover .name, .row:focus-visible .name { font-variation-settings: "wdth" 90; }
+  .side { display: grid; justify-items: end; gap: 8px; text-align: right; max-width: 26ch; }
+  .feel { font-size: clamp(15px, 1.35vw, 20px); line-height: 1.2; font-variation-settings: "wdth" 108; }
+  .curve { display: flex; align-items: flex-end; gap: 3px; height: 24px; }
+  .curve i { width: 5px; height: calc((var(--e) - 2) * 12.5%); background: currentColor; } /* energy 2 to 10 */
+  .meta { font-size: 11px; }
+
+  /* 2. Tuning the scene, in its colour */
+  .tune { position: fixed; inset: 0; z-index: 2; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--scene); color: var(--on-color);
+    padding: 18px var(--gutter) calc(32px + env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr); gap: 12px clamp(24px, 4vw, 64px); align-content: start; }
+  .tune :focus-visible { outline-color: var(--on-color); }
+  .tune-top { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
+  .back { appearance: none; background: none; border: 0; padding: 6px 0; font: 600 12px/1 var(--mono); letter-spacing: .07em; text-transform: uppercase; }
+  .tune h2 { margin: 14px 0 0; text-transform: uppercase; overflow-wrap: anywhere;
+    font-size: clamp(56px, 9.4vw, 164px); font-weight: 850; line-height: .84; font-variation-settings: "wdth" 70; }
+  .feel-big { margin-top: 14px; font-size: clamp(18px, 2vw, 26px); font-variation-settings: "wdth" 112; }
+  .opts { display: grid; gap: 20px; margin-top: 34px; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { padding: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { position: relative; display: inline-flex; gap: 8px; align-items: baseline; cursor: pointer; user-select: none;
+    border: 1.5px solid currentColor; padding: 9px 12px 8px; font: 600 13px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+  .chip input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .chip small { font: 400 12px/1 var(--mono); }
+  .chip:has(input:checked) { background: var(--on-color); color: var(--scene); }
+  .chip:has(input:focus-visible) { outline: 2px solid var(--on-color); outline-offset: 3px; }
+  .go { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; margin-top: 34px; }
+  .start { appearance: none; border: 0; background: var(--on-color); color: var(--scene); min-width: min(100%, 380px);
+    display: flex; justify-content: space-between; align-items: baseline; gap: 32px; padding: 18px 24px 16px;
+    font-size: clamp(26px, 3vw, 40px); font-weight: 800; line-height: 1; text-transform: uppercase;
+    font-variation-settings: "wdth" 84; transition: font-variation-settings .3s var(--ease); }
+  .start:hover:not(:disabled) { font-variation-settings: "wdth" 112; }
+  .summary { font: 600 13px/1.3 var(--mono); letter-spacing: .07em; text-transform: uppercase; }
+  .tune-note { margin-top: 12px; font: 500 12px/1.4 var(--mono); }
+  .order-wrap { padding-top: 18px; }
+  .order-head { display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 2px solid var(--on-color); }
+  .order { list-style: none; margin: 0; padding: 0; }
+  .order li { display: grid; grid-template-columns: 3ch minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 7px 0 6px;
+    border-bottom: 1px solid color-mix(in srgb, var(--on-color) 22%, transparent); }
+  .order .t { display: block; font-size: 17px; font-weight: 700; line-height: 1.15; font-variation-settings: "wdth" 88; }
+  .order .a { display: block; font: 400 12px/1.35 var(--mono); }
+  .order .tags { display: grid; justify-items: end; gap: 6px; font: 500 11px/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+  .meter { width: 49px; height: 7px; background: linear-gradient(90deg, currentColor calc(var(--e) * 10%), color-mix(in srgb, currentColor 22%, transparent) 0);
+    -webkit-mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px); mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px); }
+  @media (max-width: 860px) { .tune { grid-template-columns: 1fr; } }
+
+  /* 3. The show. The backdrop, shade and grain sit behind everything; nothing ever covers the screen. */
+  .show { position: fixed; inset: 0; z-index: 1; isolation: isolate; overflow: hidden; overscroll-behavior: contain;
+    display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; background: var(--bg); color: var(--ink);
+    padding: calc(14px + env(safe-area-inset-top)) var(--gutter) calc(20px + env(safe-area-inset-bottom)); }
+  body:not([data-view="show"]) .show { visibility: hidden; } /* not display: none, so the players still load */
+  .show:focus { outline: none; }
+  .backdrop, .shade, .show::after { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .backdrop { width: 100%; height: 100%; }
+  .shade { background: linear-gradient(90deg, rgb(11 11 12 / .62), rgb(11 11 12 / .2) 52%, rgb(11 11 12 / 0) 80%),
+    linear-gradient(0deg, rgb(11 11 12 / .7), rgb(11 11 12 / 0) 45%); }
+  .show::after { content: ""; opacity: .16; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>"); }
+  .strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 20px; align-items: center;
+    padding-bottom: 10px; border-bottom: 1px solid rgb(242 238 230 / .28); }
+  .ticket { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--live); animation: beat var(--beat) ease-out infinite; }
+  @keyframes beat { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 60%, transparent); } to { box-shadow: 0 0 0 9px transparent; } }
+  .feel-strip { color: rgb(242 238 230 / .75); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .stamp { display: flex; gap: 18px; font-variant-numeric: tabular-nums; }
+  body.paused .stamp::before { content: "Paused"; color: var(--live); }
+  body.paused .dot { animation: none; opacity: .4; }
+  .toast { min-height: 1.5em; padding-top: 10px; color: var(--live); opacity: 0; transition: opacity .3s; }
+  .toast.on { opacity: 1; }
+  .stage { align-self: center; min-width: 0; padding: 1vh 0 2vh; }
+  .title { margin: 0; text-transform: uppercase; font-weight: 850; line-height: .86; font-variation-settings: "wdth" 70; }
+  .title .word { display: inline-block; white-space: nowrap; }
+  .title .ch { display: inline-block; }
+  .artist { margin-top: 18px; font-size: clamp(18px, 2.3vw, 34px); font-variation-settings: "wdth" 118; }
+  .why { margin-top: 12px; }
+  .deck { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px clamp(20px, 3vw, 44px); align-items: end; }
+  .next { display: flex; gap: 14px; align-items: baseline; margin-bottom: 14px; }
+  .next span { color: var(--live); }
+  .next b { font: 600 19px/1.2 var(--display); letter-spacing: 0; text-transform: none; font-variation-settings: "wdth" 100; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; transition: opacity .4s; }
+  .controls .btn { background: rgb(11 11 12 / .4); border-color: rgb(242 238 230 / .6); }
+  .controls .btn:hover { background: var(--ink); color: var(--bg); }
+  body.idle .controls { opacity: 0; pointer-events: none; }
+  body.idle .show { cursor: none; }
+  .controls:focus-within { opacity: 1 !important; pointer-events: auto !important; }
+  .timeline-row { display: flex; gap: 18px; align-items: center; }
+  .timeline { flex: 1; display: flex; gap: 3px; height: 6px; list-style: none; margin: 0; padding: 0; }
+  .timeline li { flex: 1; position: relative; overflow: hidden; background: rgb(242 238 230 / .2); }
+  .timeline li.done { background: var(--ink); }
+  .timeline li.now { background: rgb(242 238 230 / .32); }
+  .timeline li.now i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--live); }
+  .left { min-width: 4.5ch; text-align: right; font-size: 22px; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+  .screen { position: relative; width: 356px; height: 200px; overflow: hidden; background: #000;
+    outline: 1px solid color-mix(in srgb, var(--live) 70%, transparent); outline-offset: 5px; }
+  .slot { position: absolute; inset: 0; }
+  .slot.off { transform: translateX(calc(100% + 12px)); visibility: hidden; } /* the waiting player, out of the frame */
+  .slot iframe { display: block; width: 100%; height: 100%; border: 0; }
+  @media (max-width: 720px), (max-height: 540px) {
+    .show { overflow-y: auto; grid-template-rows: none; align-content: start; }
+    .feel-strip { display: none; }
+    .strip { grid-template-columns: auto auto; justify-content: space-between; }
+    .stage { padding: 4vh 0 3vh; }
+    .deck { grid-template-columns: minmax(0, 1fr); }
+    .screen { order: -1; width: min(100%, 480px); height: auto; aspect-ratio: 16 / 9; min-height: 200px; }
+  }
+  @media (max-width: 720px) {
+    .row { grid-template-columns: 3ch minmax(0, 1fr); grid-template-areas: "num name" ". side"; row-gap: 6px; padding: 10px 0 12px; }
+    .num { grid-area: num; } .name { grid-area: name; }
+    .side { grid-area: side; grid-template-columns: minmax(0, 1fr) auto; justify-items: start; align-items: center; text-align: left; max-width: none; }
+    .side .meta { grid-column: 1 / -1; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .name > span { animation: rise .7s var(--ease) both; animation-delay: calc(var(--i) * 55ms + 80ms); }
+    @keyframes rise { from { transform: translateY(105%); } }
+    .title .ch { animation: flap .62s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 24ms); transform-origin: 50% 70%; }
+    @keyframes flap { 0% { transform: perspective(500px) rotateX(-100deg); opacity: 0; } 40% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before { transition: none !important; animation: none !important; }
+  }
 </style>
 </head>
-<body>
-<h1>Party player</h1>
-<form id="setup">
-  <fieldset><legend>Languages</legend><div id="languages"></div></fieldset>
-  <fieldset><legend>Moment</legend><div id="moments"></div></fieldset>
-  <label>Songs <select id="count"><option>10</option><option selected>20</option><option>40</option></select></label>
-  <button type="submit">Make the set</button>
-</form>
-<p id="status">Loading…</p>
-<p id="note"></p>
-<div>
-  <button id="start" disabled>Start party</button>
-  <button id="skip" disabled>Skip</button>
-</div>
-<p id="now" aria-live="polite"></p>
-<div class="stage"><div id="player-a"></div><div id="player-b"></div></div>
-<ol id="set"></ol>
+<body data-view="pick">
+<main id="pick" class="pick">
+  <header class="masthead">
+    <h1 class="wordmark">Party Room</h1>
+    <p class="mono dim"><span id="count">Loading</span> · <time id="clock-a"></time></p>
+  </header>
+  <div id="notice" class="notice" hidden>
+    <p id="notice-text"></p>
+    <p class="notice-actions">
+      <button id="resume-go" class="btn btn-solid" type="button" hidden>Resume</button>
+      <button id="notice-drop" class="btn" type="button">OK</button>
+    </p>
+  </div>
+  <h2 class="board-head mono"><span>What's the scene?</span><span class="keys" aria-hidden="true">Press 1–8</span></h2>
+  <ol id="board" class="board"></ol>
+</main>
+
+<section id="tune" class="tune" aria-labelledby="tune-name" hidden>
+  <div class="tune-top mono">
+    <button id="back" class="back" type="button">← Scenes</button>
+    <span id="tune-n"></span>
+  </div>
+  <div>
+    <h2 id="tune-name"></h2>
+    <p id="tune-feel" class="feel-big"></p>
+    <div class="opts">
+      <fieldset><legend class="mono">Languages</legend><div id="languages" class="chips"></div></fieldset>
+      <fieldset><legend class="mono">Each song plays</legend><div id="lengths" class="chips"></div></fieldset>
+      <fieldset><legend class="mono">Between songs</legend>
+        <div class="chips"><label class="chip"><input type="checkbox" id="fx" checked><span>Transition sound</span></label></div>
+      </fieldset>
+    </div>
+    <div class="go">
+      <button id="start" class="start" type="button" disabled><span id="start-label">Warming up</span><span aria-hidden="true">→</span></button>
+      <p id="summary" class="summary"></p>
+    </div>
+    <p id="tune-note" class="tune-note"></p>
+  </div>
+  <div class="order-wrap">
+    <p class="order-head mono"><span id="order-label">Running order</span><span>Energy</span></p>
+    <ol id="order" class="order"></ol>
+  </div>
+</section>
+
+<section id="show" class="show" aria-label="Now playing" tabindex="-1">
+  <canvas id="backdrop" class="backdrop" aria-hidden="true"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+  <header class="strip mono">
+    <p class="ticket"><span class="dot" aria-hidden="true"></span><span id="show-scene"></span></p>
+    <p id="show-feel" class="feel-strip"></p>
+    <p class="stamp"><span id="show-pos"></span><time id="clock-b"></time></p>
+  </header>
+  <p id="toast" class="toast mono" role="status"></p>
+  <div class="stage">
+    <h2 id="title" class="title"></h2>
+    <p id="artist" class="artist"></p>
+    <p id="why" class="why mono"></p>
+  </div>
+  <div class="deck">
+    <div>
+      <p class="next mono"><span>Next</span><b id="next"></b></p>
+      <div class="controls">
+        <button id="skip" class="btn" type="button" aria-keyshortcuts="N">Skip<kbd>N</kbd></button>
+        <button id="more" class="btn" type="button" aria-keyshortcuts="ArrowUp">More energy<kbd>↑</kbd></button>
+        <button id="less" class="btn" type="button" aria-keyshortcuts="ArrowDown">Bring it down<kbd>↓</kbd></button>
+        <button id="full" class="btn" type="button" aria-keyshortcuts="F">Full screen<kbd>F</kbd></button>
+        <button id="share" class="btn" type="button">Copy link</button>
+        <button id="stop" class="btn" type="button" aria-keyshortcuts="Escape">Stop<kbd>Esc</kbd></button>
+      </div>
+      <div class="timeline-row">
+        <ol id="timeline" class="timeline" aria-hidden="true"></ol>
+        <p id="left" class="left mono"></p>
+      </div>
+    </div>
+    <div id="screen" class="screen">
+      <div id="slot-a" class="slot on"><div id="player-a"></div></div>
+      <div id="slot-b" class="slot off"><div id="player-b"></div></div>
+    </div>
+  </div>
+  <p id="sr-now" class="sr" aria-live="polite"></p>
+</section>
 
 <script src="https://www.youtube.com/iframe_api"></script>
 <script type="module">
-import { FADE_SECONDS, LANGUAGES, MOMENTS } from "./rules.js";
+import { DEFAULT_SCENE, FADE_SECONDS, LANGUAGES, MAX_BOOST, SCENES, SONG_LENGTHS, STALL_SECONDS } from "./rules.js";
 import { planSet, setNote } from "./planner.js";
+import { clipWindow, readShare, restoreParty, saveParty, shareHash } from "./party.js";
+import { impact, riser, unlockFx } from "./fx.js";
+import { artColors, readable, shades, startBackdrop } from "./display.js";
 
 const $ = (id) => document.getElementById(id);
+const SAVE_KEY = "partyPlayer.party";
+const SLOTS = ["slot-a", "slot-b"];
+const KEYS = Object.keys(SCENES); // in the order a day runs
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+const backdrop = startBackdrop($("backdrop"), still);
+
 let catalogue = [];
+let scene = DEFAULT_SCENE; // the scene being tuned or played
 let set = [];
 let at = -1; // index of the song playing; -1 when stopped
-let front = 0; // which player plays: 0 or 1
+let front = 0; // which player is in the screen and plays: 0 or 1
 let players = [];
 let readyCount = 0;
 let timer = null;
 let advancedFrom = -1; // the end time and YouTube's ENDED can both fire for one song: advance once
+let boost = 0; // moved by "More energy" and "Bring it down"
+let lastTime = -1; // with lastMoveAt, spots a song that is stuck
+let lastMoveAt = 0;
+let riserOn = false;
+let entering = false; // the next song was asked to play: once it does, it fades in and the hit lands
+let fadeIn = null;
+let waitingForView = false; // the next song waits until this tab is on screen again
+let idleTimer = null;
+let toastTimer = null;
+let pauseTimer = null;
 
 // Module scripts run late, so the API may already be loaded.
 if (window.YT?.loaded) createPlayers();
 else window.onYouTubeIframeAPIReady = createPlayers;
 
+clock();
+setInterval(clock, 1000);
+
 try {
   const res = await fetch("catalogue.json");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   catalogue = await res.json();
-  renderChoices();
+  renderBoard();
+  renderOptions();
+  loadSharedOrSaved();
 } catch (e) {
-  say(`Couldn't load catalogue.json (${e.message}).`);
+  notice(`Couldn't load catalogue.json (${e.message}).`);
 }
+
+$("back").onclick = back;
+$("start").onclick = () => startAt(0);
+$("skip").onclick = () => advance();
+$("more").onclick = () => nudge(1);
+$("less").onclick = () => nudge(-1);
+$("stop").onclick = stop;
+$("share").onclick = copyLink;
+$("full").hidden = !document.fullscreenEnabled;
+$("full").onclick = toggleFull;
+$("tune").addEventListener("change", (e) => {
+  if (e.target.name === "language" || e.target.name === "length") plan();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, select, textarea")) return;
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const view = document.body.dataset.view;
+  const n = Number(key);
+  let act = null;
+  if (view === "pick" && catalogue.length && Number.isInteger(n) && n >= 1 && n <= KEYS.length) {
+    act = () => openTune(KEYS[n - 1], $("board").children[n - 1].firstElementChild);
+  } else if (view === "tune" && key === "Escape") {
+    act = back;
+  } else if (view === "show" && at >= 0) {
+    act = { n: () => advance(), ArrowUp: () => nudge(1), ArrowDown: () => nudge(-1), f: () => document.fullscreenEnabled && toggleFull(), Escape: stop }[key];
+  }
+  if (act) {
+    e.preventDefault();
+    act();
+  }
+});
+
+for (const type of ["pointermove", "pointerdown", "keydown"]) addEventListener(type, wake, { passive: true });
+addEventListener("resize", () => requestAnimationFrame(fitTitle));
+document.fonts?.ready.then(fitTitle);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && waitingForView) startFront();
+});
+// Clicking the video moves keyboard focus into YouTube's frame; take it back so the shortcuts keep working.
+addEventListener("blur", () => setTimeout(() => {
+  if (document.activeElement?.tagName === "IFRAME") $("show").focus({ preventScroll: true });
+}));
+
+// A share link pasted into a tab that already has the player open changes only the #part: load it properly.
+window.addEventListener("hashchange", () => location.reload());
 
 function createPlayers() {
   players = ["player-a", "player-b"].map((id) => new YT.Player(id, {
     playerVars: { playsinline: 1, controls: 0, rel: 0, origin: location.origin },
     events: {
-      onReady: () => { if (++readyCount === 2) { layer(); updateButtons(); } },
-      onStateChange: (e) => { if (e.data === YT.PlayerState.ENDED && e.target === players[front]) advance(); },
+      onReady: () => { if (++readyCount === 2) { layout(); updateStart(); } },
+      onStateChange,
       onError: (e) => skipBroken(e.target),
     },
   }));
 }
 
-function renderChoices() {
-  for (const code of new Set(catalogue.map((s) => s.language))) {
-    const n = catalogue.filter((s) => s.language === code).length;
-    $("languages").append(choice("checkbox", "language", code, `${LANGUAGES[code] ?? code} (${n})`, true));
+function onStateChange(e) {
+  if (at < 0 || e.target !== players[front]) return;
+  // Clicking the video pauses it even without YouTube's controls, so the display says so, once the pause
+  // has lasted a moment (a song can report a pause for an instant as it starts).
+  clearTimeout(pauseTimer);
+  document.body.classList.remove("paused");
+  if (e.data === YT.PlayerState.PAUSED) {
+    pauseTimer = setTimeout(() => {
+      document.body.classList.add("paused");
+      say("Paused. Click the video to carry on.");
+    }, 700);
   }
-  for (const [key, m] of Object.entries(MOMENTS)) {
-    $("moments").append(choice("radio", "moment", key, `${m.label}: ${m.hint}`, key === "fullSwing"));
+  if (e.data === YT.PlayerState.ENDED) advance();
+  else if (e.data === YT.PlayerState.PLAYING && entering) {
+    entering = false;
+    if ($("fx").checked) impact();
+    backdrop.hit();
+    rampUp(e.target);
   }
-  say(`${catalogue.length} songs in the catalogue.`);
 }
 
-function choice(type, name, value, text, checked) {
-  const label = document.createElement("label");
-  label.append(Object.assign(document.createElement("input"), { type, name, value, checked }), ` ${text}`);
+// 1. The board
+
+function renderBoard() {
+  const languages = new Set(catalogue.map((s) => s.language)).size;
+  $("count").textContent = `${catalogue.length} songs · ${languages} languages`;
+  $("board").replaceChildren(...KEYS.map((key, i) => {
+    const s = SCENES[key];
+    const row = el("button", "row");
+    row.type = "button";
+    row.style.setProperty("--scene", s.color);
+    const name = el("span", "name");
+    const word = el("span", "", s.name);
+    word.style.setProperty("--i", i);
+    name.append(word);
+    const curve = el("span", "curve"); // the scene's energy over its first twelve songs
+    curve.setAttribute("aria-hidden", "true");
+    for (let slot = 0; slot < 12; slot++) {
+      const bar = el("i");
+      bar.style.setProperty("--e", s.target(slot));
+      curve.append(bar);
+    }
+    const side = el("span", "side");
+    side.append(el("span", "feel", s.feel), curve, el("span", "meta mono", `${s.minutes} min · ${songCount(key, s.length)} songs`));
+    row.append(el("span", "num", pad(s.n)), name, side);
+    row.onclick = () => openTune(key, row);
+    const li = el("li");
+    li.append(row);
+    return li;
+  }));
+}
+
+// A shared link opens its set ready to play; otherwise offer to resume a party that a reload or Stop cut short.
+function loadSharedOrSaved() {
+  const shared = readShare(location.hash, catalogue);
+  if (shared) openTune(shared.scene, null, shared);
+  else offerResume();
+}
+
+function offerResume() {
+  let saved = null;
+  try {
+    saved = restoreParty(localStorage.getItem(SAVE_KEY), catalogue);
+  } catch {
+    saved = null; // storage blocked: nothing to resume
+  }
+  if (!saved) return;
+  notice(`${SCENES[saved.scene].name} stopped at song ${saved.at + 1} of ${saved.set.length}: ${saved.set[saved.at].title}.`, () => {
+    useScene(saved.scene);
+    setLanguages(saved.languages);
+    setLength(saved.length);
+    set = saved.set;
+    boost = saved.boost;
+    startAt(saved.at);
+  });
+}
+
+function notice(text, resume = null) {
+  $("notice").hidden = false;
+  $("notice-text").textContent = text;
+  $("resume-go").hidden = !resume;
+  $("resume-go").onclick = resume;
+  $("notice-drop").textContent = resume ? "Start over" : "OK";
+  $("notice-drop").onclick = () => {
+    $("notice").hidden = true;
+    if (resume) forget();
+  };
+  updateStart();
+}
+
+// 2. Tuning
+
+function renderOptions() {
+  for (const code of new Set(catalogue.map((s) => s.language))) {
+    const n = catalogue.filter((s) => s.language === code).length;
+    $("languages").append(chip("checkbox", "language", code, LANGUAGES[code] ?? code, n));
+  }
+  $("lengths").append(...SONG_LENGTHS.map((n) => chip("radio", "length", n, `${n} sec`)));
+}
+
+function chip(type, name, value, text, count = null) {
+  const label = el("label", "chip");
+  label.append(Object.assign(document.createElement("input"), { type, name, value, checked: type === "checkbox" }), el("span", "", text));
+  if (count !== null) label.append(el("small", "", count));
   return label;
 }
 
-$("setup").onsubmit = (event) => {
-  event.preventDefault();
-  const languages = [...document.querySelectorAll("input[name=language]:checked")].map((i) => i.value);
-  if (!languages.length) return say("Pick at least one language.");
-  const moment = document.querySelector("input[name=moment]:checked").value;
-  set = planSet(catalogue, { languages, moment, count: Number($("count").value) });
-  at = -1;
-  $("note").textContent = setNote(set) ?? "";
-  const minutes = Math.round(set.reduce((total, s) => total + s.end - s.start, 0) / 60);
-  say(`${set.length} songs, about ${minutes} minutes.`);
-  renderSet();
-  updateButtons();
-};
+function openTune(key, row = null, shared = null) {
+  useScene(key);
+  const s = SCENES[key];
+  $("tune-n").textContent = `${pad(s.n)} / ${pad(KEYS.length)}`;
+  $("tune-name").textContent = s.name;
+  $("tune-feel").textContent = s.feel;
+  setLength(shared?.length ?? s.length);
+  if (shared) {
+    set = shared.set;
+    boost = 0;
+    renderOrder(true);
+  } else {
+    plan();
+  }
+  showView("tune");
+  $("tune").scrollTop = 0;
+  if (row && !still) {
+    // The chosen row's band of colour opens out to fill the screen.
+    const r = row.getBoundingClientRect();
+    $("tune").animate([
+      { clipPath: `inset(${Math.max(0, r.top)}px 0px ${Math.max(0, innerHeight - r.bottom)}px 0px)` },
+      { clipPath: "inset(0px 0px 0px 0px)" },
+    ], { duration: 560, easing: "cubic-bezier(.7, 0, .2, 1)" });
+  }
+  $("start").focus({ preventScroll: true });
+}
 
-$("start").onclick = () => {
-  at = 0;
+function back() {
+  showView("pick");
+  $("board").children[KEYS.indexOf(scene)]?.firstElementChild.focus({ preventScroll: true });
+}
+
+function plan() {
+  const languages = chosenLanguages();
+  boost = 0;
+  set = languages.length ? planSet(catalogue, { languages, scene, count: songCount(scene, songLength()) }) : [];
+  history.replaceState(null, "", location.pathname); // a new set replaces any shared one in the address
+  renderOrder(false);
+}
+
+function renderOrder(shared) {
+  $("order-label").textContent = shared ? "Shared set" : "Running order";
+  $("order").replaceChildren(...set.map((s, n) => {
+    const song = el("span");
+    song.append(el("span", "t", s.title), el("span", "a", s.artist));
+    const meter = el("span", "meter");
+    meter.style.setProperty("--e", s.energy);
+    meter.setAttribute("role", "img");
+    meter.setAttribute("aria-label", `energy ${s.energy}`);
+    const tags = el("span", "tags");
+    tags.append(el("span", "", s.standIn ? `${lang(s)} · stand-in` : lang(s)), meter);
+    const li = el("li");
+    li.append(el("span", "mono", pad(n + 1)), song, tags);
+    return li;
+  }));
+  $("summary").textContent = set.length ? `${set.length} songs · ${minutes()}` : "Pick at least one language";
+  $("tune-note").textContent = setNote(set) ?? "";
+  updateStart();
+}
+
+function updateStart() {
+  const ready = readyCount === 2;
+  $("start").disabled = !ready || !set.length;
+  $("start-label").textContent = ready ? "Start the set" : "Warming up";
+  $("resume-go").disabled = !ready;
+}
+
+// 3. The show
+
+function startAt(index) {
+  unlockFx(); // this click lets the page make its transition sounds
+  clearInterval(fadeIn);
+  at = index;
   front = 0;
   advancedFrom = -1;
-  layer();
+  entering = false;
+  waitingForView = false;
+  backdrop.setColors(shades(SCENES[scene].color), true); // opens in the scene's colour, then the artwork takes over
+  setLive(SCENES[scene].color);
+  showView("show");
+  layout();
+  showPlayer();
   players.forEach((p) => p.setVolume(100));
-  players[0].loadVideoById(clip(set[0])); // started by this click, so it may play with sound
-  if (set[1]) players[1].cueVideoById(clip(set[1])); // loaded and waiting, not playing
+  players[0].loadVideoById(clip(set[at])); // started by this click, so it may play with sound
+  if (set[at + 1]) players[1].cueVideoById(clip(set[at + 1]));
+  beginSong();
   clearInterval(timer);
   timer = setInterval(tick, 250);
-  $("setup").inert = true;
-  renderSet();
-  updateButtons();
-};
-$("skip").onclick = () => advance();
-
-const clip = (s) => ({ videoId: s.id, startSeconds: s.start, endSeconds: s.end });
+  save();
+  renderQueue();
+  renderSong();
+}
 
 function tick() {
   const song = set[at];
   const player = players[front];
+  const now = performance.now();
+  const t = player.getCurrentTime?.() ?? 0;
+  if (t !== lastTime || waitingForView || player.getPlayerState?.() === YT.PlayerState.PAUSED) {
+    lastTime = t;
+    lastMoveAt = now;
+  }
+  if (now - lastMoveAt > STALL_SECONDS * 1000) {
+    say(`"${song.title}" got stuck, so it was skipped.`);
+    return advance();
+  }
+  const { startSeconds, endSeconds } = clip(song);
   // A player that has just taken over reports 0 s for a moment before it jumps to the clip start.
-  const left = song.end - Math.max(song.start, player.getCurrentTime?.() ?? 0);
-  if (left <= FADE_SECONDS) player.setVolume(Math.max(0, Math.round((100 * left) / FADE_SECONDS)));
-  const next = set[at + 1];
-  $("now").textContent = `Now: ${song.title} (${song.artist}), ${Math.max(0, Math.ceil(left))} s left${next ? `. Next: ${next.title}` : ""}`;
+  const left = endSeconds - Math.max(startSeconds, t);
+  if (left <= FADE_SECONDS && !waitingForView) {
+    player.setVolume(Math.max(0, Math.round((100 * left) / FADE_SECONDS)));
+    if (!riserOn && set[at + 1] && $("fx").checked) {
+      riserOn = true;
+      riser(left + 0.8); // runs on through the moment between the two songs
+    }
+  }
+  showTime(t, startSeconds, endSeconds, left);
   if (left <= 0.25) advance();
 }
 
-// Stops the playing song, brings the waiting player to the front and starts it, then loads the song after.
+// Stops the playing song, swaps the waiting one into the screen and starts it, then loads the song after.
 function advance() {
   if (at < 0 || advancedFrom === at) return;
   advancedFrom = at;
+  clearInterval(fadeIn);
   const old = players[front];
   old.pauseVideo();
   old.setVolume(100);
   at++;
   if (at >= set.length) return finish();
   front = 1 - front;
-  layer();
-  players[front].setVolume(100);
-  players[front].playVideo();
+  layout();
+  beginSong();
+  startFront();
   if (set[at + 1]) old.cueVideoById(clip(set[at + 1]));
-  renderSet();
+  save();
+  renderQueue();
+  renderSong();
+}
+
+// YouTube only lets a player start while it is on screen, so a hidden tab holds the next song until it's back.
+function startFront() {
+  if (document.hidden) {
+    waitingForView = true;
+    say("The next song starts when this tab is back on screen.");
+    return;
+  }
+  waitingForView = false;
+  showPlayer();
+  players[front].setVolume(35);
+  entering = true;
+  players[front].playVideo();
+}
+
+function rampUp(player) {
+  clearInterval(fadeIn);
+  let volume = 35;
+  fadeIn = setInterval(() => {
+    volume = Math.min(100, volume + 13);
+    player.setVolume(volume);
+    if (volume === 100) clearInterval(fadeIn);
+  }, 70);
 }
 
 // A song that won't play (embedding refused, removed): the playing one moves on, a waiting one is replaced.
@@ -172,41 +672,271 @@ function skipBroken(player) {
   if (!broken) return;
   say(`"${broken.title}" wouldn't play, so it was taken out of the set.`);
   if (set[at + 1]) player.cueVideoById(clip(set[at + 1]));
-  renderSet();
+  save();
+  renderQueue();
+}
+
+function nudge(step) {
+  const next = Math.max(-MAX_BOOST, Math.min(MAX_BOOST, boost + step));
+  if (next === boost) return say(step > 0 ? "The energy is already as high as it goes." : "The energy is already as low as it goes.");
+  boost = next;
+  replan(step > 0 ? "More energy from the song after next." : "Bringing it down from the song after next.");
+}
+
+// Re-plans everything after the song that is already waiting, from the same slot of the scene.
+function replan(message) {
+  if (at < 0) return;
+  const keep = set.slice(0, at + 2);
+  const tail = planSet(catalogue, {
+    languages: chosenLanguages(), scene, count: set.length - keep.length, boost,
+    startSlot: keep.length, previous: keep.at(-1), exclude: keep.map((s) => s.id),
+  });
+  set = keep.concat(tail);
+  say(message);
+  save();
+  renderQueue();
+}
+
+// Stop keeps the party saved, so the board offers to pick it up again.
+function stop() {
+  if (at < 0) return;
+  players.forEach((p) => p.pauseVideo());
+  leaveShow();
+  offerResume();
 }
 
 function finish() {
+  const done = `That was ${SCENES[scene].name}: ${set.length} songs. Pick the next scene.`;
+  leaveShow();
+  forget();
+  notice(done);
+}
+
+function leaveShow() {
   clearInterval(timer);
+  clearInterval(fadeIn);
   at = -1;
-  $("setup").inert = false;
-  $("now").textContent = "";
-  say("That's the set. Start it again or make a new one.");
-  renderSet();
-  updateButtons();
+  waitingForView = false;
+  if (document.fullscreenElement) document.exitFullscreen();
+  document.title = "Party Room";
+  showView("pick");
+  $("board").children[KEYS.indexOf(scene)]?.firstElementChild.focus({ preventScroll: true });
 }
 
-function layer() {
-  players.forEach((p, n) => { p.getIframe().className = n === front ? "front" : "back"; });
+function toggleFull() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else $("show").requestFullscreen();
 }
 
-function updateButtons() {
-  $("start").disabled = readyCount < 2 || !set.length || at >= 0;
-  $("skip").disabled = at < 0;
+async function copyLink() {
+  const url = `${location.origin}${location.pathname}${shareHash({ ids: set.map((s) => s.id), scene, length: songLength() })}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    say("Link copied. Whoever opens it gets this set, ready to play.");
+  } catch {
+    prompt("Copy this link:", url);
+  }
 }
 
-function renderSet() {
-  $("set").replaceChildren(...set.map((s, n) => {
-    const li = document.createElement("li");
-    li.textContent = `${s.title} · ${s.artist} · ${LANGUAGES[s.language] ?? s.language} · energy ${s.energy}`;
-    if (s.standIn) li.append(Object.assign(document.createElement("span"), { className: "stand-in", textContent: " · stand-in" }));
-    if (n === at) li.className = "now";
-    else if (at >= 0 && n < at) li.className = "done";
+function renderSong() {
+  const song = set[at];
+  flapTitle(song.title);
+  $("artist").textContent = song.artist;
+  $("why").textContent = [lang(song), song.standIn && "stand-in", song.why].filter(Boolean).join(" · ");
+  $("sr-now").textContent = `Now playing ${song.title} by ${song.artist}.`;
+  document.title = `${song.title} · Party Room`;
+  paint(song);
+}
+
+function renderQueue() {
+  const s = SCENES[scene];
+  $("show-scene").textContent = `${pad(s.n)} ${s.name}`;
+  $("show-feel").textContent = s.feel;
+  $("show-pos").textContent = `${pad(at + 1)}/${pad(set.length)}`;
+  const next = set[at + 1];
+  $("next").textContent = next ? `${next.title} — ${next.artist}` : "That's the last song";
+  $("timeline").replaceChildren(...set.map((_, n) => {
+    const li = el("li", n < at ? "done" : n === at ? "now" : "");
+    if (n === at) li.append(el("i"));
     return li;
   }));
 }
 
+// The title flips in letter by letter, like a departure board.
+function flapTitle(text) {
+  const title = $("title");
+  title.setAttribute("aria-label", text);
+  title.replaceChildren();
+  let i = 0;
+  text.split(/\s+/).forEach((word, n) => {
+    if (n) title.append(" ");
+    const w = el("span", "word");
+    w.setAttribute("aria-hidden", "true");
+    for (const { segment } of graphemes.segment(word)) {
+      const ch = el("span", "ch", segment);
+      ch.style.setProperty("--i", i++);
+      w.append(ch);
+    }
+    title.append(w);
+  });
+  fitTitle();
+}
+
+// As big as the title can be without a word running off the side or the block getting too tall.
+function fitTitle() {
+  const title = $("title");
+  if (!title.childElementCount) return;
+  const tallest = innerHeight * (innerWidth > 720 && innerHeight > 540 ? 0.46 : 0.3);
+  let size = Math.min(innerWidth * (innerWidth > 720 ? 0.16 : 0.26), innerHeight * 0.3, 260);
+  do {
+    title.style.fontSize = `${size}px`;
+    size *= 0.93;
+  } while (size > 34 && (title.scrollWidth > title.clientWidth + 1 || title.offsetHeight > tallest));
+}
+
+async function paint(song) {
+  const bpm = song.bpm ?? 70 + song.energy * 7; // no tapped tempo: faster for higher energy
+  backdrop.setTempo(bpm, song.energy);
+  document.documentElement.style.setProperty("--beat", `${(60 / bpm).toFixed(3)}s`);
+  const art = await artColors(song.id);
+  if (set[at]?.id !== song.id) return; // the set moved on while the artwork loaded
+  const palette = art.length ? [...art, ...shades(art[0])].slice(0, 3) : shades(SCENES[scene].color);
+  backdrop.setColors(palette);
+  setLive(palette[0]);
+}
+
+function setLive(hex) {
+  document.documentElement.style.setProperty("--live", readable(hex));
+}
+
+function showTime(t, start, end, left) {
+  const done = Math.min(1, Math.max(0, (Math.max(start, t) - start) / (end - start)));
+  const fill = $("timeline").querySelector(".now i");
+  if (fill) fill.style.width = `${(done * 100).toFixed(1)}%`;
+  $("left").textContent = mmss(Math.max(0, Math.ceil(left)));
+}
+
+// The controls fade after a few still seconds, so the show is all that's left on screen.
+function wake() {
+  document.body.classList.remove("idle");
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    if (document.body.dataset.view === "show") document.body.classList.add("idle");
+  }, 3500);
+}
+
 function say(text) {
-  $("status").textContent = text;
+  $("toast").textContent = text;
+  $("toast").classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("on"), 4500);
+}
+
+// Shared
+
+function showView(name) {
+  document.body.dataset.view = name;
+  clearTimeout(pauseTimer);
+  document.body.classList.remove("idle", "paused");
+  $("pick").inert = name !== "pick";
+  $("tune").hidden = name !== "tune";
+  backdrop.run(name === "show");
+  if (name === "show") wake();
+}
+
+function useScene(key) {
+  scene = key;
+  document.documentElement.style.setProperty("--scene", SCENES[key].color);
+}
+
+function layout() {
+  SLOTS.forEach((id, n) => { $(id).className = `slot ${n === front ? "on" : "off"}`; });
+}
+
+// Scrolls the screen into view when less than half of it shows, as YouTube asks before a player starts.
+function showPlayer() {
+  const r = $("screen").getBoundingClientRect();
+  const onScreen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+  if (onScreen < r.height / 2) $("screen").scrollIntoView({ block: "center" });
+}
+
+function beginSong() {
+  lastTime = -1;
+  lastMoveAt = performance.now();
+  riserOn = false;
+}
+
+// Function declarations, not consts: a shared link uses them while the page is still loading.
+function clip(song) {
+  return clipWindow(song, songLength());
+}
+
+function songLength() {
+  return Number(document.querySelector("input[name=length]:checked")?.value ?? SCENES[scene].length);
+}
+
+function setLength(n) {
+  for (const radio of document.querySelectorAll("input[name=length]")) radio.checked = Number(radio.value) === n;
+}
+
+// How many songs fill the scene's usual minutes at this song length.
+function songCount(key, length) {
+  return Math.min(80, Math.max(4, Math.round((SCENES[key].minutes * 60) / length)));
+}
+
+function chosenLanguages() {
+  return [...document.querySelectorAll("input[name=language]:checked")].map((i) => i.value);
+}
+
+function setLanguages(codes) {
+  if (!codes.length) return;
+  for (const box of document.querySelectorAll("input[name=language]")) box.checked = codes.includes(box.value);
+}
+
+function minutes() {
+  const n = Math.max(1, Math.round(set.reduce((total, s) => total + clip(s).endSeconds - clip(s).startSeconds, 0) / 60));
+  return `${n} min`;
+}
+
+function save() {
+  try {
+    localStorage.setItem(SAVE_KEY, saveParty({ set, at, scene, length: songLength(), boost, languages: chosenLanguages() }));
+  } catch {
+    // storage blocked: the party just can't be resumed after a reload
+  }
+}
+
+function forget() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch {
+    // nothing saved
+  }
+}
+
+function clock() {
+  const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+  $("clock-a").textContent = time;
+  $("clock-b").textContent = time;
+}
+
+function el(tag, className = "", text = null) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== null) node.textContent = text;
+  return node;
+}
+
+function pad(n) {
+  return String(n).padStart(2, "0");
+}
+
+function mmss(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+function lang(song) {
+  return LANGUAGES[song.language] ?? song.language;
 }
 </script>
 </body>

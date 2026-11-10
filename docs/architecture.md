@@ -150,13 +150,23 @@ naux-party/
 │   ├── SET_NOTE.md                  breakdown of naux's set note
 │   ├── set-note.ts, SetSummary.tsx, set-note.test.mjs     note sentence + review card
 │   └── notes-core.ts, Notes.tsx, useNotes.ts, supabase-notes.*  earlier notes-panel prototype
-├── player/                          the core as a static page: catalogue → set → two-player playback
-│   ├── songs.txt                    song list you edit (language | energy | title | artist | id | clip)
+├── player/                          the core as a static page: pick a scene → tune it → full-screen show, DJ-style
+│   ├── songs.txt                    song list you edit (language | energy | title | artist | id | clip | mood | BPM)
 │   ├── build-catalogue.mjs          finds YouTube ids and checks embedding with your API key
-│   ├── catalogue.json               generated; what the page loads (25 songs: 10 Punjabi, 10 Hindi, 5 Haryanvi)
-│   ├── rules.js, planner.js         moments and energy curves; picks the set (no repeats, artists spaced)
-│   ├── index.html                   pick languages + moment → set → plays with the next song preloaded
-│   └── *.test.mjs                   11 tests: node --test "player/*.test.mjs"
+│   ├── catalogue.json               generated; what the page loads (84 songs in 5 languages, on the 8 moods of your taste graph)
+│   ├── rules.js                     your 8 scenes (feeling, moods, energy curve, minutes, song length), moods, bridges
+│   ├── planner.js                   the DJ brain: picks by scene, energy, mood and tempo, moves along your taste graph's bridges, says why
+│   ├── party.js, fx.js              share links and resume; our own transition sounds (Web Audio)
+│   ├── display.js                   the show's backdrop: colours read from each song's thumbnail, drifting at its energy and tempo
+│   ├── index.html                   scene board → tune (languages, song length, running order) → show (small video screen,
+│   │                                next song waiting out of frame, More energy / Bring it down, resume, share links)
+│   ├── tagger.mjs, tag.html         local only: mark each song's best part, energy, mood and tapped tempo
+│   └── *.test.mjs                   24 tests: node --test "player/*.test.mjs"
+├── taste/                           your taste graph from a Spotify export (Exportify CSV)
+│   ├── graph.mjs                    8 mood cores, core songs, artist bridges between moods
+│   ├── discover.mjs                 new songs per mood from YouTube (artists' own channels and labels only)
+│   ├── map.mjs                      writes the interactive 3D taste map page
+│   └── *.test.mjs                   7 tests; the exports and results live in imports/, which git ignores
 ├── spikes/youtube-check/            task T1: the YouTube playback risk test
 │   ├── index.html, parse.js, parse.test.mjs
 │   ├── sample-punjabi-indian-pop.txt
@@ -167,12 +177,15 @@ naux-party/
 ### 2.2 Where it stands
 
 - **A player, not yet an app.** So far there's research, a design that has been through a spec review and an eng review, one risk test, and `player/`: a static page that builds a set from the catalogue and plays it with the next song preloaded. Sign-in, guests and the database aren't built.
-- **Live:** the player is at https://party-room-five.vercel.app (your personal Vercel account). To update it, run `npx vercel deploy --prod` from `player/` with Node 24. `player/.vercelignore` lets only the page, its two scripts and the catalogue go online.
+- **Live:** the player is at https://party-room-five.vercel.app (your personal Vercel account). To update it, run `npx vercel deploy --prod` from `player/` with Node 24. `player/.vercelignore` lets only the page, its scripts and the catalogue go online; the tagger, song list and tests stay on this Mac.
+- **No overlapping mixes.** YouTube allows only one player playing at a time and no changes to its audio, so transitions are a fade-out, our own riser and hit, and the next song starting at its clip. Real overlapping mixes would need audio files you own.
+- **Scenes, not moods, on the page.** The player starts from 8 scenes of your day (Office Nikal, Kaam Chalu, Call Se Pehle, Paani Mein Aag, Kaam Khatam, Full On, Glass Up, Dil Pe Mat Le). Each says which taste-graph moods fit it and how its energy runs; adrenaline leads every work, call and pool scene, and only Dil Pe Mat Le leans sad. The video stays a small screen, because YouTube requires the player to stay visible (at least 200 x 200, nothing over it). No lyrics: there is no licence for them.
 - **The YouTube check page isn't the product.** It answered one question: can YouTube's embedded player carry a party? For 20 official Punjabi and Indian pop uploads, in Chrome without Premium, the answer was yes. It has no catalogue, no planner and no guests, so as an app it really is useless. It was never meant to be one.
 - **Open items:**
   - T2: naux's "close match" wording is still in the kit.
   - Haryanvi: 5 songs played embedded in `player/` on 10 Nov 2026 (8-second test clips, sound not checked). A bigger sample is still to test.
-  - TODOs T14 (verify platform claims) and T15 (move the repo out of iCloud).
+  - TODO T14: verify platform claims.
+  - T15 done: on 10 Nov 2026, with the disk 98% full, iCloud offloaded the whole repo (.git included) and refused to bring it back until space was freed, so the repo moved to `~/Developer/naux-party`, which iCloud doesn't sync.
 
 ---
 

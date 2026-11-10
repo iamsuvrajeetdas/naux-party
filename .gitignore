@@ -5,3 +5,5 @@ node_modules/
 .DS_Store
 # API keys (YOUTUBE_API_KEY): local only, never committed
 .env.local
+# Your own exports (Spotify playlists): personal, never committed
+imports/

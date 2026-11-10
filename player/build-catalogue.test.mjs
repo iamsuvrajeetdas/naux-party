@@ -3,14 +3,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { clipFor, isoSeconds, parseSongLine, pickResult, playableInIndia, setField } from "./build-catalogue.mjs";
 
-test("parseSongLine reads the fields, the optional id and clip, and skips comments", () => {
+test("parseSongLine reads the fields, the optional id, clip, mood and BPM, and skips comments", () => {
   assert.equal(parseSongLine("  # Haryanvi starters"), null);
   assert.deepEqual(parseSongLine("Punjabi | 8 | Tauba Tauba | Karan Aujla | LK7-_dgAVQE"),
-    { language: "punjabi", energy: 8, title: "Tauba Tauba", artist: "Karan Aujla", id: "LK7-_dgAVQE", start: null, end: null });
-  assert.deepEqual(parseSongLine("haryanvi | 7 | Kabootar | Renuka Panwar |  | 0:40-1:55"),
-    { language: "haryanvi", energy: 7, title: "Kabootar", artist: "Renuka Panwar", id: null, start: 40, end: 115 });
+    { language: "punjabi", energy: 8, title: "Tauba Tauba", artist: "Karan Aujla", id: "LK7-_dgAVQE", start: null, end: null, mood: null, bpm: null });
+  assert.deepEqual(parseSongLine("haryanvi | 7 | Kabootar | Renuka Panwar |  | 0:40-1:55 | Party | 102"),
+    { language: "haryanvi", energy: 7, title: "Kabootar", artist: "Renuka Panwar", id: null, start: 40, end: 115, mood: "party", bpm: 102 });
   assert.match(parseSongLine("hindi | 11 | Too Loud | Someone").error, /Bad line/);
   assert.match(parseSongLine("hindi | 5 | No artist").error, /Bad line/);
+  assert.match(parseSongLine("hindi | 5 | Song | Singer |  |  | angry").error, /Bad line/);
+  assert.match(parseSongLine("hindi | 5 | Song | Singer |  |  | party | 300").error, /Bad line/);
 });
 
 test("isoSeconds reads YouTube durations", () => {
@@ -24,6 +26,7 @@ test("pickResult skips lyric videos and remixes, falling back to the first resul
   const item = (videoId, title) => ({ id: { videoId }, snippet: { title } });
   assert.equal(pickResult([item("a", "Song (Lyrics)"), item("b", "Song | Official Video")]), "b");
   assert.equal(pickResult([item("a", "Song slowed + reverb")]), "a");
+  assert.equal(pickResult([item("a", "SONG (Sped Up)"), item("b", "Song nightcore"), item("c", "SONG")]), "c");
   assert.equal(pickResult([]), null);
 });
 

@@ -6,25 +6,34 @@
 // writes the id back into songs.txt, so the next run doesn't pay again. Every id is then checked in
 // one call per 50 songs (1 unit): songs that can't be embedded or are blocked in India are left out.
 import { readFileSync, writeFileSync } from "node:fs";
+import { MOODS } from "./rules.js";
 
 const SONGS = new URL("songs.txt", import.meta.url);
 const CATALOGUE = new URL("catalogue.json", import.meta.url);
 const API = "https://www.googleapis.com/youtube/v3";
-const NOT_ORIGINAL = /lyric|slowed|reverb|\b8d\b|cover|remix|karaoke|status|instrumental|jukebox|mashup/i;
+const NOT_ORIGINAL = /lyric|slowed|reverb|sped.?up|nightcore|bass.?boost|\b8d\b|cover|remix|karaoke|status|instrumental|jukebox|mashup/i;
 export const DEFAULT_START = 30; // seconds into the video when songs.txt gives no clip
 export const DEFAULT_LENGTH = 75; // seconds of each song that play
 
-// songs.txt line: language | energy 1-10 | title | artist | YouTube id (optional) | start-end (optional, m:ss)
+// songs.txt line: language | energy 1-10 | title | artist | YouTube id | start-end (m:ss) | mood | BPM
+// Everything after the artist is optional.
 export function parseSongLine(line) {
   const text = line.replace(/#.*/, "").trim(); // # starts a comment
   if (!text) return null;
-  const [language = "", energy = "", title = "", artist = "", id = "", clip = ""] = text.split("|").map((p) => p.trim());
+  const [language = "", energy = "", title = "", artist = "", id = "", clip = "", mood = "", bpm = ""] =
+    text.split("|").map((p) => p.trim());
   const level = Number(energy);
-  if (!language || !title || !artist || !Number.isInteger(level) || level < 1 || level > 10) {
-    return { error: `Bad line (want: language | energy 1-10 | title | artist | id | start-end): ${text}` };
+  const tempo = bpm ? Number(bpm) : null;
+  const badMood = mood && !MOODS.includes(mood.toLowerCase());
+  const badTempo = tempo !== null && !(Number.isInteger(tempo) && tempo >= 40 && tempo <= 220);
+  if (!language || !title || !artist || !Number.isInteger(level) || level < 1 || level > 10 || badMood || badTempo) {
+    return { error: `Bad line (want: language | energy 1-10 | title | artist | id | start-end | ${MOODS.join("/")} | BPM 40-220): ${text}` };
   }
   const [start = null, end = null] = clip ? clip.split("-").map(toSeconds) : [];
-  return { language: language.toLowerCase(), energy: level, title, artist, id: id || null, start, end };
+  return {
+    language: language.toLowerCase(), energy: level, title, artist, id: id || null, start, end,
+    mood: mood.toLowerCase() || null, bpm: tempo,
+  };
 }
 
 const toSeconds = (t) => t.split(":").reduce((total, part) => total * 60 + Number(part), 0);
@@ -60,7 +69,7 @@ export function setField(line, index, value) {
   return parts.join(" | ").replace(/(\s\|\s)+$/, "");
 }
 
-async function api(path, params, key) {
+export async function api(path, params, key) {
   const res = await fetch(`${API}/${path}?${new URLSearchParams({ ...params, key })}`);
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -104,8 +113,11 @@ async function main() {
   for (const s of songs) {
     const video = s.id && videos.get(s.id);
     const clip = playableInIndia(video) && clipFor(isoSeconds(video.contentDetails.duration), s.start, s.end);
-    if (clip) catalogue.push({ id: s.id, title: s.title, artist: s.artist, language: s.language, energy: s.energy, ...clip });
-    else left.push(s.title);
+    if (clip) {
+      catalogue.push({ id: s.id, title: s.title, artist: s.artist, language: s.language, energy: s.energy, mood: s.mood, bpm: s.bpm, ...clip });
+    } else {
+      left.push(s.title);
+    }
   }
   writeFileSync(CATALOGUE, JSON.stringify(catalogue, null, 1) + "\n");
   console.log(`catalogue.json: ${catalogue.length} songs.`);
