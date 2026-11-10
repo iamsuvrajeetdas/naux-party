@@ -3,13 +3,25 @@
 //   scene     0 for the scene's core moods, 0.5 for ones that fit well, 1.25 for now-and-then, 3 for any other,
 //   language  1 per pick a language is ahead of the least-picked chosen language,
 //   mood      0 staying in a mood or crossing a strong bridge of your taste graph, 1 a weaker one, 2 none (MOOD_FLOW),
-//   tempo     0.5 when the BPMs differ by over 6%, 1 by over 12% (half and double time count as a match).
+//   tempo     0.5 when the BPMs differ by over 6%, 1 by over 12% (half and double time count as a match),
+//   you       what taste.js learned from your Keeps, Skips and plays (below 0 for songs you like).
 // Mood and tempo only count when both songs have them. The same lead artist never plays twice in a row
-// unless nothing else is left, and other languages stand in when the chosen ones run dry.
+// unless nothing else is left, and other languages stand in when the chosen ones run dry. Every few songs a new
+// find (a song from finds.txt you haven't kept yet) takes the slot, if it suits the scene.
 import { MAX_BOOST, MOOD_FLOW, SCENES } from "./rules.js";
+import { leadArtist, prefCost } from "./taste.js";
 
-const leadArtist = (song) => song.artist.split(/,|&|\bft\.?\s|\bfeat\.?\s/i)[0].trim().toLowerCase();
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+// How the DJ moves from a to b (see TRANSITIONS in rules.js): a drop when the energy climbs into the high
+// end, an ease when it falls by 2 or more, otherwise a blend.
+export function transitionFor(a, b) {
+  if (!a || !b) return "blend";
+  const rise = b.energy - a.energy;
+  if (rise >= 1 && b.energy >= 7) return "drop";
+  return rise <= -2 ? "ease" : "blend";
+}
+const TRANSITION_WORDS = { drop: "drops in", blend: "blends in", ease: "eases in" };
 
 export const targetEnergy = (scene, slot, boost = 0) =>
   clamp(SCENES[scene].target(slot) + clamp(boost, -MAX_BOOST, MAX_BOOST), 1, 10);
@@ -39,32 +51,46 @@ function flowCost(prev, song) {
 }
 
 // Plans `count` slots from `startSlot`. To re-plan mid-party, pass the song before the new part as
-// `previous` and every song already played or loaded as `exclude`.
-export function planSet(songs, { languages, scene, count, boost = 0, startSlot = 0, previous = null, exclude = [] }, random = Math.random) {
+// `previous`, every song already played or loaded as `exclude`, and how many songs have played since the last
+// new find as `sinceFind`. `prefs` is taste.js learn(); `findGap` the songs between finds (FIND_GAPS, 0 = none).
+export function planSet(songs, {
+  languages, scene, count, boost = 0, startSlot = 0, previous = null, exclude = [],
+  prefs = null, findGap = 0, sinceFind = Math.max(0, findGap - 3),
+}, random = Math.random) {
   const picksPer = Object.fromEntries(languages.map((l) => [l, 0]));
   const used = new Set(exclude);
+  const isNew = (s) => Boolean(s.find) && !prefs?.kept.has(s.id);
   const set = [];
+  let since = sinceFind;
   for (let slot = startSlot; slot < startSlot + count; slot++) {
     const want = targetEnergy(scene, slot, boost);
     const prev = set.at(-1) ?? previous;
-    const free = songs.filter((s) => !used.has(s.id));
+    const free = songs.filter((s) => !used.has(s.id) && !prefs?.blocked.has(s.id));
+    const fit = (s) => Math.abs(s.energy - want) + sceneCost(scene, s) + flowCost(prev, s) + prefCost(prefs, scene, s);
+    const library = free.filter((s) => !isNew(s));
     const fewest = Math.min(...Object.values(picksPer));
-    const chosen = free.filter((s) => s.language in picksPer);
-    const fit = (s) => Math.abs(s.energy - want) + sceneCost(scene, s) + flowCost(prev, s);
-    let song = closest(chosen, (s) => fit(s) + picksPer[s.language] - fewest, prev, random);
+    let song = closest(library.filter((s) => s.language in picksPer), (s) => fit(s) + picksPer[s.language] - fewest, prev, random);
+    // Now and then a new find takes the slot: one that suits the scene and fits about as well as your own songs.
+    if (findGap && slot >= 2 && since >= findGap) {
+      const finds = free.filter((s) => isNew(s) && s.language in picksPer && sceneCost(scene, s) <= 0.5);
+      const find = closest(finds, fit, prev, random);
+      if (find && (!song || fit(find) <= fit(song) + 1)) song = find;
+    }
     const standIn = !song;
-    if (standIn) song = closest(free, fit, prev, random);
+    if (standIn) song = closest(library, fit, prev, random);
     if (!song) break; // catalogue used up
     used.add(song.id);
+    const find = isNew(song);
+    since = find ? 0 : since + 1;
     if (!standIn) picksPer[song.language]++;
-    set.push({ ...song, target: want, standIn, why: explain(song, prev, want) });
+    set.push({ ...song, find, target: want, standIn, why: explain(song, prev, want) });
   }
   return set;
 }
 
 function closest(candidates, score, previous, random) {
   if (!candidates.length) return null;
-  const spaced = previous ? candidates.filter((s) => leadArtist(s) !== leadArtist(previous)) : candidates;
+  const spaced = previous ? candidates.filter((s) => leadArtist(s.artist) !== leadArtist(previous.artist)) : candidates;
   const pool = spaced.length ? spaced : candidates;
   const best = Math.min(...pool.map(score));
   const ties = pool.filter((s) => score(s) === best);
@@ -76,6 +102,7 @@ export function explain(song, prev, want) {
   const parts = [song.energy === want ? `energy ${want}, right on target` : `energy ${song.energy} for a target of ${want}`];
   if (prev?.mood && song.mood) parts.push(prev.mood === song.mood ? `stays ${song.mood}` : `${prev.mood} to ${song.mood}`);
   if (prev?.bpm && song.bpm) parts.push(`${prev.bpm} to ${song.bpm} BPM`);
+  if (prev) parts.push(TRANSITION_WORDS[transitionFor(prev, song)]);
   return parts.join(" · ");
 }
 

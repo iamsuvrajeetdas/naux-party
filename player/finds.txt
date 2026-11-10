@@ -1,0 +1,51 @@
+# New finds: songs the DJ mixes into your scenes as a heads-up ("New find"), for you to Keep or Skip.
+# Same line format as songs.txt:  language | energy 1-10 | title | artist | YouTube id | clip | mood | BPM
+# Picked from taste/discover.mjs results (10 Nov 2026): your playlist's artists, from their own channels or real
+# labels, none already in your playlist. Energies and moods are first guesses; your Keep and Skip correct them.
+# Export your taste from the player, then run  node player/apply-taste.mjs <file>  to move kept finds into songs.txt.
+
+# Adrenaline and swagger, for Silk Board, Walkout, Laps, Logged Off and Full On
+english | 9 | Rottweiler | EsDeeKid | NJD9UqfHU44 |  | adrenaline
+english | 9 | 2000 EXCURSION | JACKBOYS, Travis Scott | dwuYa2DcC-o |  | adrenaline
+english | 8 | BEEP BEEP | Travis Scott, SahBabii | M5iHI0nsVZc |  | adrenaline
+english | 8 | Ya Hit | Future, Drake, Travis Scott | cWTHXeAG61Y |  | adrenaline
+punjabi | 9 | Jatt Da Muqabala | Sidhu Moose Wala, Snappy | tBlaQCrNDwU |  | adrenaline
+english | 7 | CHAMPAIN & VACAY | Travis Scott, Don Toliver | K3crzpqVcQQ |  | swagger
+punjabi | 8 | Barota | Sidhu Moose Wala, The Kidd | tHVDy4vYApA |  | swagger
+punjabi | 8 | Neal | Sidhu Moose Wala | TP0pxZ1EszM |  | swagger
+punjabi | 8 | Take Notes | Sidhu Moose Wala | EdxguQAXeoU |  | swagger
+punjabi | 8 | SYL | Sidhu Moose Wala | PS54GJbBD7M |  | swagger
+punjabi | 8 | El Chapo | Sidhu Moose Wala | 3RcQ6g3yw3Y |  | swagger
+punjabi | 8 | Badfella | Sidhu Moose Wala, Harj Nagra | NsCKmzqOeyo |  | swagger
+punjabi | 7 | I'm Better Now | Sidhu Moose Wala, Snappy | 5a5NcwCaRyw |  | swagger
+punjabi | 8 | Ace | Shubh | o-iWYlgdUHw |  | swagger
+
+# Party, for Full On and First Round
+english | 8 | PBT | Travis Scott, Tyla, Vybz Kartel | 6i8ed5GT1-0 |  | party
+hindi | 8 | Morni | Badshah, Sharvi Yadav, Hiten | QI3fEPhPMUM |  | party
+hindi | 8 | Banger | Badshah, Sharvi Yadav, Hiten | sY45iA7PFS8 |  | party
+
+# Midnight, for Heads Down and Last Call
+punjabi | 5 | Miss Me With That | Talwiinder | 0eTB7pbQ-Rk |  | midnight
+punjabi | 6 | Assay Passay | Talwiinder | G9BEPYH9vqs |  | midnight
+punjabi | 5 | Geet | Talwiinder, NDS | oUrZyZamDbw |  | midnight
+punjabi | 5 | Dil Mera Pt. 2 | Talwiinder | K1UtHznqhPk |  | midnight
+punjabi | 5 | Tera Chera | Talwiinder, Hasan Raheem | RyYojfwl4Js |  | midnight
+punjabi | 6 | Pal Pal | Afusic, Talwiinder | rOCe2i7fOCQ |  | midnight
+punjabi | 6 | Broken | Shubh | N7WNKVDW3KU |  | midnight
+
+# Romance, heartache, dreamy and throwback, for Last Call (and now and then First Round)
+punjabi | 6 | Sohniye | Shubh | YY583HmKBzA |  | romance
+punjabi | 6 | Bahana | Diljit Dosanjh | 5g0UEE2t_70 |  | romance
+hindi | 5 | Gehra Hua | Arijit Singh, Shashwat Sachdev | GX9x62kFsVU |  | romance
+hindi | 4 | Sitaare | Arijit Singh | nDjloeIB3Pc |  | romance
+hindi | 5 | Haan Tu Hai | Vishal Mishra | yGoJYDK-bT8 |  | romance
+hindi | 4 | Kya Bataun Tujhe | Vishal Mishra | o0htackbwWQ |  | romance
+hindi | 4 | Tera Mera Rishta Continues | Mithoon | qi9_5Wu1odU |  | heartache
+hindi | 4 | Mausam | Mithoon | gFBkfk4z4yI |  | heartache
+assamese | 3 | Xihoron | Shankuraj Konwar | skG3UOIVy6U |  | dreamy
+assamese | 3 | Mitha Xopune | Shankuraj Konwar | gLWwv7VpcMo |  | dreamy
+assamese | 3 | Madhumaloti | Shankuraj Konwar | 0nKzsYhOsPU |  | dreamy
+assamese | 3 | Morichika | Shankuraj Konwar | D4GAFUdvN6s |  | dreamy
+hindi | 4 | Dheeme Dheeme | A.R. Rahman, Kavita Krishnamurthy | xNFNKQtBtdI |  | throwback
+hindi | 5 | Ghoonghat Mein Chand Hoga | Kumar Sanu, Kavita Krishnamurthy | s1rhIRW0nPk |  | throwback

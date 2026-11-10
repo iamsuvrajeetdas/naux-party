@@ -152,16 +152,20 @@ naux-party/
 │   └── notes-core.ts, Notes.tsx, useNotes.ts, supabase-notes.*  earlier notes-panel prototype
 ├── player/                          the core as a static page: pick a scene → tune it → full-screen show, DJ-style
 │   ├── songs.txt                    song list you edit (language | energy | title | artist | id | clip | mood | BPM)
+│   ├── finds.txt                    new finds the DJ mixes in with a heads-up, for you to Keep or Skip
 │   ├── build-catalogue.mjs          finds YouTube ids and checks embedding with your API key
-│   ├── catalogue.json               generated; what the page loads (84 songs in 5 languages, on the 8 moods of your taste graph)
-│   ├── rules.js                     your 8 scenes (feeling, moods, energy curve, minutes, song length), moods, bridges
+│   ├── catalogue.json               generated; what the page loads (83 songs in 5 languages, on the 8 moods of your taste graph)
+│   ├── rules.js                     your 10 scenes, moods and bridges, and the transition shapes in beats
 │   ├── planner.js                   the DJ brain: picks by scene, energy, mood and tempo, moves along your taste graph's bridges, says why
-│   ├── party.js, fx.js              share links and resume; our own transition sounds (Web Audio)
+│   ├── party.js                     share links, resume, each song's window (marked drop and end, whole phrases)
+│   ├── fx.js                        our transition sounds (Web Audio): strip, build, breath, drop
+│   ├── taste.js                     what it learns from Keep, Skip, early skips, plays, marks and tapped tempos
+│   ├── apply-taste.mjs              writes an exported taste file into songs.txt and finds.txt
 │   ├── display.js                   the show's backdrop: colours read from each song's thumbnail, drifting at its energy and tempo
 │   ├── index.html                   scene board → tune (languages, song length, running order) → show (small video screen,
 │   │                                next song waiting out of frame, More energy / Bring it down, resume, share links)
 │   ├── tagger.mjs, tag.html         local only: mark each song's best part, energy, mood and tapped tempo
-│   └── *.test.mjs                   24 tests: node --test "player/*.test.mjs"
+│   └── *.test.mjs                   33 tests: node --test "player/*.test.mjs"
 ├── taste/                           your taste graph from a Spotify export (Exportify CSV)
 │   ├── graph.mjs                    8 mood cores, core songs, artist bridges between moods
 │   ├── discover.mjs                 new songs per mood from YouTube (artists' own channels and labels only)
@@ -178,8 +182,9 @@ naux-party/
 
 - **A player, not yet an app.** So far there's research, a design that has been through a spec review and an eng review, one risk test, and `player/`: a static page that builds a set from the catalogue and plays it with the next song preloaded. Sign-in, guests and the database aren't built.
 - **Live:** the player is at https://party-room-five.vercel.app (your personal Vercel account). To update it, run `npx vercel deploy --prod` from `player/` with Node 24. `player/.vercelignore` lets only the page, its scripts and the catalogue go online; the tagger, song list and tests stay on this Mac.
-- **No overlapping mixes.** YouTube allows only one player playing at a time and no changes to its audio, so transitions are a fade-out, our own riser and hit, and the next song starting at its clip. Real overlapping mixes would need audio files you own.
-- **Scenes, not moods, on the page.** The player starts from 8 scenes of your day (Office Nikal, Kaam Chalu, Call Se Pehle, Paani Mein Aag, Kaam Khatam, Full On, Glass Up, Dil Pe Mat Le). Each says which taste-graph moods fit it and how its energy runs; adrenaline leads every work, call and pool scene, and only Dil Pe Mat Le leans sad. The video stays a small screen, because YouTube requires the player to stay visible (at least 200 x 200, nothing over it). No lyrics: there is no licence for them.
+- **Transitions are built, not just faded.** YouTube allows one player playing at a time and no changes to its audio (no filters, no echo), so each transition follows the shape DJs use, with the song's volume and our own sound layer (fx.js), on a beat grid from the song's tempo: strip (the song dips, then goes, while noise rises), build (kicks and a snare roll that doubles in speed, while the next song already runs silently a run-up before its drop), half a beat of silence, then the drop: the next song comes in exactly at its drop point. A swap does the same with a one-beat fill; a fall strips slowly and blooms the next song in. Tempos come from songs.txt, a tap in the player (T), or a guess from energy; with a known tempo songs play whole 4-bar phrases. Real overlapping mixes would still need audio files you own.
+- **It learns from you.** New finds (finds.txt) come in every few songs with a heads-up; Keep moves them into your library, Skip drops them for good and counts against their artist and mood in that scene. Early skips, songs played out, marked drops and ends, and tapped tempos feed the same model (taste.js), stored in the browser; Export plus apply-taste.mjs puts it into the song files. Sets keep going until you stop, and More energy / Bring it down act within seconds.
+- **Scenes, not moods, on the page.** The player starts from 10 scenes of your day: Silk Board (heading out to work), Heads Down, Deep Work (your instrumental playlist), Walkout (the ten minutes before a client call), Laps, Logged Off, Banger Chill (your banger chill playlist), Full On, First Round and Last Call. The names are plain and specific, no filmy puns: Silk Board is Bengaluru's commute "final boss", a walkout is what fighters play on the way in, and last call is the 1 AM pub deadline. Each scene says which taste-graph moods fit it and how its energy runs; adrenaline leads the commute, call, pool and post-work scenes, and only Last Call leans sad. The video stays a small screen, because YouTube requires the player to stay visible (at least 200 x 200, nothing over it). No lyrics: there is no licence for them.
 - **The YouTube check page isn't the product.** It answered one question: can YouTube's embedded player carry a party? For 20 official Punjabi and Indian pop uploads, in Chrome without Premium, the answer was yes. It has no catalogue, no planner and no guests, so as an app it really is useless. It was never meant to be one.
 - **Open items:**
   - T2: naux's "close match" wording is still in the kit.

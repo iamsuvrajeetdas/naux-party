@@ -1,7 +1,8 @@
 # The song list. One song per line:
 #   language | energy 1-10 | title | artist | YouTube id | clip start-end (m:ss-m:ss) | mood | BPM
 # Only the first four are needed. Leave the id empty and build-catalogue.mjs finds the official video
-# (needs YOUTUBE_API_KEY in .env.local). No clip means 75 seconds from 0:30.
+# (needs YOUTUBE_API_KEY in .env.local). No clip means 75 seconds from a fifth of the way in (0:30 to 1:15);
+# a clip with an end (m:ss-m:ss) plays exactly that, longer or shorter. Marks you make in the player land here.
 # Moods are the eight cores of your taste graph (taste/graph.mjs), calm to wild: dreamy, heartache, romance,
 # midnight, throwback, swagger, party, adrenaline. Energies are first guesses by hand and moods are AI
 # suggestions: fix any you disagree with, here or in the tagger (node player/tagger.mjs), which also marks
@@ -35,7 +36,6 @@ hindi | 8 | Gallan Goodiyaan | Yashita Sharma, Farhan Akhtar | jCEdTq3j-0U |  | 
 haryanvi | 7 | 52 Gaj Ka Daman | Renuka Panwar | CZt-rVn2BJs |  | party
 haryanvi | 8 | Chatak Matak | Renuka Panwar, Sapna Choudhary | s9AICwTKgOg |  | party
 haryanvi | 7 | Kabootar | Renuka Panwar | qfSrPyX5Svk |  | party
-haryanvi | 7 | Tu Cheez Lajawab | Raju Punjabi | Vi7-HjOtyKA |  | party
 haryanvi | 6 | Teri Aakhya Ka Yo Kajal | Sapna Choudhary | GftlBD-Apu8 |  | party
 
 # New finds from your taste graph (taste/discover.mjs, 2026-11-10), from the artists' own channels or labels
@@ -101,3 +101,102 @@ english | 9 | WORTH NOTHING | TWISTED, Oliver Tree | neOQ8s60sHU |  | adrenaline
 english | 10 | MURDER IN MY MIND | Kordhell | w-sQRS-Lc9k |  | adrenaline
 punjabi | 9 | Bexley Road | Baggh-e SMG, BIG KAY SMG, Farmaan SMG | -m6EyeimyBA |  | adrenaline
 hindi | 9 | Nanchaku | Seedhe Maut, MC STAN | VjJtH7xM8G4 |  | adrenaline
+
+# Deep Work: your "instrumental saturday morning" playlist (10 Nov 2026). Ids found by build-catalogue.mjs.
+instrumental | 6 | Succession (Main Title Theme) Extended Intro | Nicholas Britell |  |  | instrumental
+instrumental | 6 | Flight | Hans Zimmer |  |  | instrumental
+instrumental | 6 | Soviet Connection | Michael Hunter |  |  | instrumental
+instrumental | 7 | Destroyer Of Worlds | Ludwig Göransson |  |  | instrumental
+instrumental | 6 | Memory Reboot - Slowed | VØJ, Narvent |  |  | instrumental
+instrumental | 8 | Vengeance | iwilldiehere |  |  | instrumental
+instrumental | 4 | Solitude (Felsmann + Tiley Reinterpretation) | M83, Felsmann + Tiley |  |  | instrumental
+instrumental | 8 | What's Up Danger | Blackway, Black Caviar |  |  | instrumental
+instrumental | 7 | End Of Line - But Better | XXKATUSJINSUX |  |  | instrumental
+instrumental | 3 | La leçon particulière | Francis Lai, Christian Gaubert |  |  | instrumental
+instrumental | 5 | Untitled 13 (Super Slowed) | glwzbll |  |  | instrumental
+instrumental | 6 | Sleepwalker - Slowed | akiaura, LONOWN, STM |  |  | instrumental
+instrumental | 5 | Cornfield Chase | Hans Zimmer |  |  | instrumental
+instrumental | 5 | GTA4 v.2 | mikeeysmind |  |  | instrumental
+instrumental | 7 | destroyer of worlds | Aaron Hibell |  |  | instrumental
+instrumental | 6 | The Batman | Michael Giacchino |  |  | instrumental
+instrumental | 5 | Succession (Main Title Theme) Orchestral Intro | Nicholas Britell |  |  | instrumental
+instrumental | 5 | Hvitserk's choice | Trevor Morris |  |  | instrumental
+instrumental | 4 | Remains | Volker Bertelmann |  |  | instrumental
+instrumental | 7 | The Fallen | Caleb Bryant |  |  | instrumental
+instrumental | 6 | Memory Reboot | VØJ, Narvent |  |  | instrumental
+instrumental | 8 | John Wick Mode | Le Castle Vania |  |  | instrumental
+instrumental | 4 | a good man with a broken heart | LoVibe. |  |  | instrumental
+instrumental | 5 | Loki Green Theme | Natalie Holt |  |  | instrumental
+instrumental | 8 | METAMORPHOSIS | INTERWORLD |  |  | instrumental
+instrumental | 5 | American Prometheus | Ludwig Göransson |  |  | instrumental
+instrumental | 5 | GTA IV | mikeeysmind, Raul Apxpei |  |  | instrumental
+instrumental | 7 | Red Sex | Vessel |  |  | instrumental
+instrumental | 5 | Mountains | Hans Zimmer |  |  | instrumental
+instrumental | 5 | A Song of Ice and Fire | Ramin Djawadi |  |  | instrumental
+instrumental | 6 | Power - Instrumental | Nicholas Britell |  |  | instrumental
+instrumental | 6 | End Of Line - Slowed + Reverb | CARA, Sylvxra, Discokid |  |  | instrumental
+instrumental | 7 | 1mmortal | Cash!* |  |  | instrumental
+instrumental | 7 | In the House - In a Heartbeat | John Murphy |  |  | instrumental
+instrumental | 5 | 9 Am | vicX |  |  | instrumental
+instrumental | 6 | The Fallen - Slowed | Caleb Bryant |  |  | instrumental
+instrumental | 6 | Story Of Wick | Tyler Bates, Joel J. Richard |  |  | instrumental
+instrumental | 5 | After Dark x Sweater Weather | mikeeysmind |  |  | instrumental
+instrumental | 7 | The Search | NF |  |  | instrumental
+instrumental | 8 | Death Is No More | BLESSED MANE |  |  | instrumental
+instrumental | 6 | Luminary | Joel Sunny |  |  | instrumental
+instrumental | 6 | Quantum Mechanics | Ludwig Göransson |  |  | instrumental
+instrumental | 6 | End Credits (Action That) | Nicholas Britell |  |  | instrumental
+instrumental | 6 | Like a Prayer (Choir Version) | I'll Take You There Choir |  |  | instrumental
+instrumental | 5 | S.T.A.Y. | Hans Zimmer |  |  | instrumental
+instrumental | 6 | In the House, in a Heartbeat - Slowed + Bass Boosted | deprezz |  |  | instrumental
+instrumental | 6 | Imperius - Slowed | Caleb Bryant |  |  | instrumental
+instrumental | 8 | AURA | Ogryzek |  |  | instrumental
+instrumental | 5 | Want To Love - Just Raw | Aloboi |  |  | instrumental
+
+# Banger Chill: your "banger chill" playlist (10 Nov 2026).
+hindi | 5 | Jo Tere Sang | Mustafa Zahid, Jeet Gannguli |  |  | chill
+hindi | 5 | Chaahat | Rahat Fateh Ali Khan, Jeet Gannguli |  |  | chill
+hindi | 4 | Judai | Kamran Ahmed, Pritam |  |  | chill
+hindi | 4 | Pani Da Rang | Ayushmann Khurrana |  |  | chill
+hindi | 6 | Teri Deewani | Kailash Kher |  |  | chill
+hindi | 6 | O Re Piya | Rahat Fateh Ali Khan, Salim–Sulaiman |  |  | chill
+hindi | 5 | Pehle Bhi Main | Vishal Mishra |  |  | chill
+hindi | 6 | Such Keh Raha Hai | KK |  |  | chill
+hindi | 5 | Sunn Zara | JalRaj |  |  | chill
+hindi | 4 | Dilko Tumse Pyar Hua | Roop Kumar Rathod |  |  | chill
+hindi | 5 | Jiya Jale | Lata Mangeshkar |  |  | chill
+hindi | 4 | Channa Mereya | Arijit Singh, Pritam |  |  | chill
+english | 7 | Tha Plug | DJMostHigh |  |  | chill
+hindi | 5 | Aadat | Jal |  |  | chill
+hindi | 5 | Kaise Mujhe | Benny Dayal, Shreya Ghoshal, A.R. Rahman |  |  | chill
+hindi | 4 | Tu Hi Re | Hariharan, Kavita Krishnamurthy |  |  | chill
+hindi | 5 | Beete Lamhein | KK, Mithoon |  |  | chill
+hindi | 6 | Allah Ke Bande | Kailash Kher |  |  | chill
+hindi | 6 | Kaho Na Kaho | Amir Jamal, Anu Malik |  |  | chill
+hindi | 5 | Teri Yaadon Mein | KK, Shreya Ghoshal |  |  | chill
+hindi | 5 | Phir Mohabbat | Mohammed Irfan, Arijit Singh |  |  | chill
+hindi | 5 | Ishq | Faheem Abdullah, Rauhan Malik |  |  | chill
+hindi | 6 | Taal Se Taal | Alka Yagnik, Udit Narayan |  |  | chill
+hindi | 4 | Kun Faya Kun | A.R. Rahman, Javed Ali, Mohit Chauhan |  |  | chill
+hindi | 4 | Maula Mere Maula | Roop Kumar Rathod |  |  | chill
+hindi | 5 | Kabira | Tochi Raina, Rekha Bhardwaj, Pritam |  |  | chill
+hindi | 6 | Piya Re Piya Re | Nusrat Fateh Ali Khan |  |  | chill
+hindi | 5 | Ek Din Teri Raahon | Javed Ali, Pritam |  |  | chill
+hindi | 5 | Tu Hi Haqeeqat | Javed Ali, Pritam |  |  | chill
+hindi | 5 | O Re Piya (Javed Ali) | Javed Ali |  |  | chill
+hindi | 7 | Kya Mujhe Pyar Hai (Remix) | KK, Pritam |  |  | chill
+hindi | 7 | Aadat (Remix) | Atif Aslam, Mithoon |  |  | chill
+hindi | 7 | Akhiyaan Gulaab (Remix) | Mitraz |  |  | chill
+hindi | 8 | Saat Samundar (Tech House Mix) | Sadhana Sargam, Viju Shah |  |  | chill
+hindi | 6 | Fanaa | A.R. Rahman, Sunitha |  |  | chill
+hindi | 6 | Saaki | Sukhwinder Singh, Sunidhi Chauhan, Vishal-Shekhar |  |  | chill
+hindi | 7 | Ishq Nachaawe | Rashmeet Kaur, Yashraj, Karan Kanchan |  |  | chill
+hindi | 6 | Roobaroo | A.R. Rahman, Naresh Iyer |  |  | chill
+punjabi | 6 | Charka | Mukhtar Sahota |  |  | chill
+hindi | 5 | Galliyan | Ankit Tiwari |  |  | chill
+hindi | 4 | Tujhe Kitna Chahein Aur | Jubin Nautiyal, Mithoon |  |  | chill
+hindi | 5 | Pyaar Ke Pal | KK |  |  | chill
+punjabi | 6 | Do You Know | Diljit Dosanjh |  |  | chill
+hindi | 4 | Humraah (Acoustic Cover) | Keshav Maheshwari |  |  | chill
+hindi | 5 | Dil Kyun Yeh Mera | KK |  |  | chill
+hindi | 8 | Kamariya | Aastha Gill, Sachin-Jigar |  |  | chill

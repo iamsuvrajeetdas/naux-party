@@ -17,6 +17,8 @@
   YouTube's rules shape the show: one player plays at a time, a player only starts while more than half of it is
   on screen, nothing sits in front of a player, and each is at least 200 x 200 px. So the video stays as a small
   screen, and the waiting player is parked outside that screen's frame, clipped from view, until it swaps in.
+  Every few songs a new find (finds.txt) comes in with a heads-up. Keep and Skip on it, songs you skip early or let
+  play out, and drops you mark teach it what you like in each scene (taste.js, stored in this browser).
 -->
 <style>
   :root {
@@ -65,14 +67,14 @@
     padding: 8px 0 5px; transition: color .2s; }
   .row::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--gutter)); z-index: -1; background: var(--scene);
     transform: scaleY(0); transform-origin: 50% 100%; transition: transform .32s var(--ease); }
-  .row:hover, .row:focus-visible { color: var(--on-color); outline: none; }
-  .row:hover::before, .row:focus-visible::before { transform: none; }
+  .row:not(:disabled):hover, .row:focus-visible { color: var(--on-color); outline: none; }
+  .row:not(:disabled):hover::before, .row:focus-visible::before { transform: none; }
   .num { align-self: start; padding-top: 1.1em; font: 500 13px/1 var(--mono); }
   .name { display: block; overflow: hidden; white-space: nowrap; text-transform: uppercase;
     font-size: clamp(40px, 7.6vw, 128px); font-weight: 800; line-height: .92;
     font-variation-settings: "wdth" 62; transition: font-variation-settings .45s var(--ease); }
   .name > span { display: inline-block; }
-  .row:hover .name, .row:focus-visible .name { font-variation-settings: "wdth" 90; }
+  .row:not(:disabled):hover .name, .row:focus-visible .name { font-variation-settings: "wdth" 90; }
   .side { display: grid; justify-items: end; gap: 8px; text-align: right; max-width: 26ch; }
   .feel { font-size: clamp(15px, 1.35vw, 20px); line-height: 1.2; font-variation-settings: "wdth" 108; }
   .curve { display: flex; align-items: flex-end; gap: 3px; height: 24px; }
@@ -149,6 +151,12 @@
   .title .ch { display: inline-block; }
   .artist { margin-top: 18px; font-size: clamp(18px, 2.3vw, 34px); font-variation-settings: "wdth" 118; }
   .why { margin-top: 12px; }
+  .find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 16px; }
+  .find-tag { padding: 7px 10px 6px; border: 1px solid var(--live); color: var(--live); }
+  .find .btn { background: rgb(11 11 12 / .4); border-color: rgb(242 238 230 / .6); }
+  .find .btn:hover { background: var(--ink); color: var(--bg); }
+  .learned { margin-top: 10px; font: 500 12px/1.4 var(--mono); }
+  .taste { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; margin-top: 18px; color: var(--dim); }
   .deck { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px clamp(20px, 3vw, 44px); align-items: end; }
   .next { display: flex; gap: 14px; align-items: baseline; margin-bottom: 14px; }
   .next span { color: var(--live); }
@@ -210,8 +218,12 @@
       <button id="notice-drop" class="btn" type="button">OK</button>
     </p>
   </div>
-  <h2 class="board-head mono"><span>What's the scene?</span><span class="keys" aria-hidden="true">Press 1–8</span></h2>
+  <h2 class="board-head mono"><span>What's the scene?</span><span class="keys" aria-hidden="true">Press 1–9, 0</span></h2>
   <ol id="board" class="board"></ol>
+  <div id="taste" class="taste mono" hidden>
+    <span id="taste-text"></span>
+    <button id="export" class="btn" type="button">Export what it learned</button>
+  </div>
 </main>
 
 <section id="tune" class="tune" aria-labelledby="tune-name" hidden>
@@ -228,12 +240,14 @@
       <fieldset><legend class="mono">Between songs</legend>
         <div class="chips"><label class="chip"><input type="checkbox" id="fx" checked><span>Transition sound</span></label></div>
       </fieldset>
+      <fieldset><legend class="mono">New finds in the set</legend><div id="finds" class="chips"></div></fieldset>
     </div>
     <div class="go">
       <button id="start" class="start" type="button" disabled><span id="start-label">Warming up</span><span aria-hidden="true">→</span></button>
       <p id="summary" class="summary"></p>
     </div>
     <p id="tune-note" class="tune-note"></p>
+    <p id="learned" class="learned"></p>
   </div>
   <div class="order-wrap">
     <p class="order-head mono"><span id="order-label">Running order</span><span>Energy</span></p>
@@ -254,6 +268,11 @@
     <h2 id="title" class="title"></h2>
     <p id="artist" class="artist"></p>
     <p id="why" class="why mono"></p>
+    <div id="find" class="find mono" hidden>
+      <span id="find-tag" class="find-tag"></span>
+      <button id="keep-find" class="btn" type="button" aria-keyshortcuts="K">Keep it<kbd>K</kbd></button>
+      <button id="skip-find" class="btn" type="button" aria-keyshortcuts="X">Skip it<kbd>X</kbd></button>
+    </div>
   </div>
   <div class="deck">
     <div>
@@ -262,6 +281,9 @@
         <button id="skip" class="btn" type="button" aria-keyshortcuts="N">Skip<kbd>N</kbd></button>
         <button id="more" class="btn" type="button" aria-keyshortcuts="ArrowUp">More energy<kbd>↑</kbd></button>
         <button id="less" class="btn" type="button" aria-keyshortcuts="ArrowDown">Bring it down<kbd>↓</kbd></button>
+        <button id="mark" class="btn" type="button" aria-keyshortcuts="C">Mark the drop<kbd>C</kbd></button>
+        <button id="mark-end" class="btn" type="button" aria-keyshortcuts="E">Mark the end<kbd>E</kbd></button>
+        <button id="tap" class="btn" type="button" aria-keyshortcuts="T">Tap the beat<kbd>T</kbd></button>
         <button id="full" class="btn" type="button" aria-keyshortcuts="F">Full screen<kbd>F</kbd></button>
         <button id="share" class="btn" type="button">Copy link</button>
         <button id="stop" class="btn" type="button" aria-keyshortcuts="Escape">Stop<kbd>Esc</kbd></button>
@@ -281,14 +303,16 @@
 
 <script src="https://www.youtube.com/iframe_api"></script>
 <script type="module">
-import { DEFAULT_SCENE, FADE_SECONDS, LANGUAGES, MAX_BOOST, SCENES, SONG_LENGTHS, STALL_SECONDS } from "./rules.js";
-import { planSet, setNote } from "./planner.js";
+import { DEFAULT_SCENE, FIND_GAPS, LANGUAGES, MAX_BOOST, SCENES, SONG_LENGTHS, STALL_SECONDS, TRANSITIONS, tempoOf } from "./rules.js";
+import { planSet, setNote, transitionFor } from "./planner.js";
 import { clipWindow, readShare, restoreParty, saveParty, shareHash } from "./party.js";
-import { impact, riser, unlockFx } from "./fx.js";
+import { bridge, unlockFx } from "./fx.js";
 import { artColors, readable, shades, startBackdrop } from "./display.js";
+import { learn, learnedNote } from "./taste.js";
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = "partyPlayer.party";
+const TASTE_KEY = "partyRoom.taste";
 const SLOTS = ["slot-a", "slot-b"];
 const KEYS = Object.keys(SCENES); // in the order a day runs
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -303,14 +327,24 @@ let front = 0; // which player is in the screen and plays: 0 or 1
 let players = [];
 let readyCount = 0;
 let timer = null;
-let advancedFrom = -1; // the end time and YouTube's ENDED can both fire for one song: advance once
 let boost = 0; // moved by "More energy" and "Bring it down"
 let lastTime = -1; // with lastMoveAt, spots a song that is stuck
 let lastMoveAt = 0;
-let riserOn = false;
-let entering = false; // the next song was asked to play: once it does, it fades in and the hit lands
-let fadeIn = null;
+let leaving = null; // the transition under way while the playing song goes out: drop, blend, ease or cut
+let entering = null; // the transition the next song comes in with, from playVideo until it really plays
+let pendingStyle = "blend"; // ... for a next song held until this tab is on screen again
+let landing = false; // the next song runs silently up to its drop while the build plays
+let cutTimer = null;
+let dropTimer = null;
+let taps = []; // Tap the beat
+let tapTimer = null;
+let fader = null;
+let volume = 100; // what the fader last set
+let sound = null; // our transition sound, bridging the two songs
 let waitingForView = false; // the next song waits until this tab is on screen again
+let events = loadTaste(); // everything you've taught it (taste.js)
+let prefs = learn(events);
+let keptNow = false; // you pressed Keep on the find that is playing
 let idleTimer = null;
 let toastTimer = null;
 let pauseTimer = null;
@@ -335,7 +369,13 @@ try {
 
 $("back").onclick = back;
 $("start").onclick = () => startAt(0);
-$("skip").onclick = () => advance();
+$("skip").onclick = () => skipSong();
+$("keep-find").onclick = keepFind;
+$("skip-find").onclick = () => skipSong();
+$("mark").onclick = markDrop;
+$("mark-end").onclick = markEnd;
+$("tap").onclick = tapBeat;
+$("export").onclick = exportTaste;
 $("more").onclick = () => nudge(1);
 $("less").onclick = () => nudge(-1);
 $("stop").onclick = stop;
@@ -343,21 +383,24 @@ $("share").onclick = copyLink;
 $("full").hidden = !document.fullscreenEnabled;
 $("full").onclick = toggleFull;
 $("tune").addEventListener("change", (e) => {
-  if (e.target.name === "language" || e.target.name === "length") plan();
+  if (["language", "length", "finds"].includes(e.target.name)) plan();
 });
 
 document.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, select, textarea")) return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   const view = document.body.dataset.view;
-  const n = Number(key);
+  const n = key === "0" ? 10 : Number(key); // 1-9, then 0 for the tenth scene
   let act = null;
-  if (view === "pick" && catalogue.length && Number.isInteger(n) && n >= 1 && n <= KEYS.length) {
+  if (view === "pick" && catalogue.length && Number.isInteger(n) && n >= 1 && n <= KEYS.length && !$("board").children[n - 1].firstElementChild.disabled) {
     act = () => openTune(KEYS[n - 1], $("board").children[n - 1].firstElementChild);
   } else if (view === "tune" && key === "Escape") {
     act = back;
   } else if (view === "show" && at >= 0) {
-    act = { n: () => advance(), ArrowUp: () => nudge(1), ArrowDown: () => nudge(-1), f: () => document.fullscreenEnabled && toggleFull(), Escape: stop }[key];
+    act = {
+      n: () => skipSong(), k: keepFind, x: () => isNewFind(set[at]) && skipSong(), c: markDrop, e: markEnd, t: tapBeat,
+      ArrowUp: () => nudge(1), ArrowDown: () => nudge(-1), f: () => document.fullscreenEnabled && toggleFull(), Escape: stop,
+    }[key];
   }
   if (act) {
     e.preventDefault();
@@ -369,7 +412,7 @@ for (const type of ["pointermove", "pointerdown", "keydown"]) addEventListener(t
 addEventListener("resize", () => requestAnimationFrame(fitTitle));
 document.fonts?.ready.then(fitTitle);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && waitingForView) startFront();
+  if (!document.hidden && waitingForView) startFront(pendingStyle);
 });
 // Clicking the video moves keyboard focus into YouTube's frame; take it back so the shortcuts keep working.
 addEventListener("blur", () => setTimeout(() => {
@@ -402,13 +445,36 @@ function onStateChange(e) {
       say("Paused. Click the video to carry on.");
     }, 700);
   }
-  if (e.data === YT.PlayerState.ENDED) advance();
+  if (e.data === YT.PlayerState.ENDED) jump("blend");
   else if (e.data === YT.PlayerState.PLAYING && entering) {
-    entering = false;
-    if ($("fx").checked) impact();
-    backdrop.hit();
-    rampUp(e.target);
+    // The next song plays now, silently, a run-up before its drop: the build fills the run-up, then the song comes
+    // in on its drop. A fall needs no run-up and blooms in at once.
+    const style = entering;
+    entering = null;
+    const shape = shapeFor(style, set[at]);
+    const runUp = clip(set[at]).startSeconds - (e.target.getCurrentTime?.() ?? 0);
+    if (style === "ease" || !sound || runUp < 0.15) {
+      sound?.release(style === "ease" ? 2 * shape.beat : 0.2);
+      return land(e.target, style, shape);
+    }
+    sound.build(runUp);
+    dropTimer = setTimeout(() => land(e.target, style, shape), runUp * 1000);
   }
+}
+
+// The next song becomes audible: on its drop for a lift or a swap, blooming up for a fall. The display moves to
+// it at the same moment.
+function land(player, style, shape) {
+  clearTimeout(dropTimer);
+  landing = false;
+  sound = null;
+  const from = style === "ease" ? shape.from : 90;
+  volume = from;
+  player.setVolume(from);
+  ramp(player, from, [[shape.bloom, 100]]);
+  if (style === "drop") backdrop.hit();
+  renderQueue();
+  renderSong();
 }
 
 // 1. The board
@@ -433,13 +499,29 @@ function renderBoard() {
       curve.append(bar);
     }
     const side = el("span", "side");
-    side.append(el("span", "feel", s.feel), curve, el("span", "meta mono", `${s.minutes} min · ${songCount(key, s.length)} songs`));
+    const fit = catalogue.filter((song) => !isNewFind(song) && (s.moods[song.mood] ?? 0) >= 2).length;
+    row.disabled = fit < 4; // a new scene whose songs are still being found
+    side.append(el("span", "feel", s.feel), curve, el("span", "meta mono", row.disabled ? "Songs on their way" : `${fit} of your songs fit`));
     row.append(el("span", "num", pad(s.n)), name, side);
     row.onclick = () => openTune(key, row);
     const li = el("li");
     li.append(row);
     return li;
   }));
+  renderTaste();
+}
+
+function renderTaste() {
+  $("taste").hidden = !events.length;
+  $("taste-text").textContent = `What it has learned: ${prefs.kept.size} kept · ${prefs.blocked.size} skipped · ${prefs.cues.size} drops marked`;
+}
+
+// Downloads everything you've taught it; node player/apply-taste.mjs writes it into the song files.
+function exportTaste() {
+  const blob = new Blob([JSON.stringify({ v: 1, exportedAt: new Date().toISOString(), events }, null, 1)], { type: "application/json" });
+  const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "party-room-taste.json" });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 // A shared link opens its set ready to play; otherwise offer to resume a party that a reload or Stop cut short.
@@ -488,6 +570,8 @@ function renderOptions() {
     $("languages").append(chip("checkbox", "language", code, LANGUAGES[code] ?? code, n));
   }
   $("lengths").append(...SONG_LENGTHS.map((n) => chip("radio", "length", n, `${n} sec`)));
+  $("finds").append(...Object.keys(FIND_GAPS).map((key) => chip("radio", "finds", key, { off: "Off", some: "Some", more: "More" }[key])));
+  document.querySelector("input[name=finds][value=some]").checked = true;
 }
 
 function chip(type, name, value, text, count = null) {
@@ -532,7 +616,7 @@ function back() {
 function plan() {
   const languages = chosenLanguages();
   boost = 0;
-  set = languages.length ? planSet(catalogue, { languages, scene, count: songCount(scene, songLength()) }) : [];
+  set = languages.length ? planSet(catalogue, { languages, scene, count: songCount(scene, songLength()), prefs, findGap: findGap() }) : [];
   history.replaceState(null, "", location.pathname); // a new set replaces any shared one in the address
   renderOrder(false);
 }
@@ -547,13 +631,17 @@ function renderOrder(shared) {
     meter.setAttribute("role", "img");
     meter.setAttribute("aria-label", `energy ${s.energy}`);
     const tags = el("span", "tags");
-    tags.append(el("span", "", s.standIn ? `${lang(s)} · stand-in` : lang(s)), meter);
+    tags.append(el("span", "", [lang(s), s.standIn && "stand-in", isNewFind(s) && "new find"].filter(Boolean).join(" · ")), meter);
     const li = el("li");
     li.append(el("span", "mono", pad(n + 1)), song, tags);
     return li;
   }));
-  $("summary").textContent = set.length ? `${set.length} songs · ${minutes()}` : "Pick at least one language";
+  const finds = set.filter(isNewFind).length;
+  $("summary").textContent = set.length
+    ? `${set.length} lined up · ${minutes()}${finds ? ` · ${finds} new` : ""} · keeps going till you stop`
+    : "Pick at least one language";
   $("tune-note").textContent = setNote(set) ?? "";
+  $("learned").textContent = learnedNote(prefs, scene) ?? "Keep or skip new finds as they play, and it learns what you like in each scene.";
   updateStart();
 }
 
@@ -568,11 +656,9 @@ function updateStart() {
 
 function startAt(index) {
   unlockFx(); // this click lets the page make its transition sounds
-  clearInterval(fadeIn);
+  stopTransition();
   at = index;
   front = 0;
-  advancedFrom = -1;
-  entering = false;
   waitingForView = false;
   backdrop.setColors(shades(SCENES[scene].color), true); // opens in the scene's colour, then the artwork takes over
   setLive(SCENES[scene].color);
@@ -580,8 +666,9 @@ function startAt(index) {
   layout();
   showPlayer();
   players.forEach((p) => p.setVolume(100));
+  volume = 100;
   players[0].loadVideoById(clip(set[at])); // started by this click, so it may play with sound
-  if (set[at + 1]) players[1].cueVideoById(clip(set[at + 1]));
+  cueNext();
   beginSong();
   clearInterval(timer);
   timer = setInterval(tick, 250);
@@ -595,70 +682,253 @@ function tick() {
   const player = players[front];
   const now = performance.now();
   const t = player.getCurrentTime?.() ?? 0;
-  if (t !== lastTime || waitingForView || player.getPlayerState?.() === YT.PlayerState.PAUSED) {
+  if (t !== lastTime || waitingForView || leaving || player.getPlayerState?.() === YT.PlayerState.PAUSED) {
     lastTime = t;
     lastMoveAt = now;
   }
   if (now - lastMoveAt > STALL_SECONDS * 1000) {
     say(`"${song.title}" got stuck, so it was skipped.`);
-    return advance();
+    return jump("cut");
   }
+  if (landing) return; // the next song is running up silently to its drop
   const { startSeconds, endSeconds } = clip(song);
   // A player that has just taken over reports 0 s for a moment before it jumps to the clip start.
   const left = endSeconds - Math.max(startSeconds, t);
-  if (left <= FADE_SECONDS && !waitingForView) {
-    player.setVolume(Math.max(0, Math.round((100 * left) / FADE_SECONDS)));
-    if (!riserOn && set[at + 1] && $("fx").checked) {
-      riserOn = true;
-      riser(left + 0.8); // runs on through the moment between the two songs
-    }
-  }
   showTime(t, startSeconds, endSeconds, left);
-  if (left <= 0.25) advance();
+  if (leaving || entering || waitingForView) return;
+  const next = set[at + 1];
+  const style = next ? transitionFor(song, next) : "ease";
+  if (left <= shapeFor(style, next ?? song).strip) {
+    record("done", song);
+    leave(style, Math.max(0.1, left));
+  }
+}
+
+// One beat of a song, in seconds: from its BPM, a tempo you tapped, or a guess from its energy.
+function beatOf(song) {
+  return 60 / tempoOf(song, prefs.bpms.get(song.id));
+}
+
+// A transition into `song`, in seconds on its beat grid (TRANSITIONS in rules.js): halved for 25-second songs,
+// and with no silent run-up when the transition sound is off, as nothing would fill it.
+function shapeFor(style, song) {
+  const t = TRANSITIONS[style];
+  const beat = beatOf(song);
+  const k = songLength() <= 30 ? 0.5 : 1;
+  const fx = $("fx").checked;
+  return { beat, strip: t.strip * beat * k, preroll: fx ? (t.build * k + t.breath) * beat : 0, from: fx ? t.from : Math.max(t.from, 30), bloom: t.bloom * beat };
+}
+
+// Loads the next song into the waiting player, starting early enough to run silently up to its drop.
+function cueNext(style = set[at + 1] && transitionFor(set[at], set[at + 1])) {
+  const next = set[at + 1];
+  if (!next) return;
+  const from = clip(next);
+  players[1 - front].cueVideoById({ ...from, startSeconds: Math.max(0, from.startSeconds - shapeFor(style, next).preroll) });
+}
+
+// Strip: the playing song is taken away over `seconds` (the beat fades: a small dip while our sound comes up, then
+// out), and the next song cuts in at the end. The build and the drop follow in onStateChange.
+function leave(style, seconds) {
+  if (at < 0 || leaving) return;
+  leaving = style;
+  clearTimeout(dropTimer);
+  landing = false;
+  sound?.cancel();
+  sound = null;
+  const next = set[at + 1];
+  const strip = seconds ?? shapeFor(style, next ?? set[at]).strip;
+  ramp(players[front], volume, style === "ease" ? [[strip, 0]] : [[strip / 2, Math.min(volume, 70)], [strip, 0]]);
+  if ($("fx").checked && next) sound = bridge(style, strip, beatOf(next));
+  cutTimer = setTimeout(cut, strip * 1000);
+}
+
+// Moves on at once, without a fade: for a song that is stuck, broken or over.
+function jump(style) {
+  if (at < 0) return;
+  leaving ??= style;
+  cut();
 }
 
 // Stops the playing song, swaps the waiting one into the screen and starts it, then loads the song after.
-function advance() {
-  if (at < 0 || advancedFrom === at) return;
-  advancedFrom = at;
-  clearInterval(fadeIn);
+function cut() {
+  if (at < 0) return;
+  clearTimeout(cutTimer);
+  clearInterval(fader);
+  const style = leaving ?? "cut";
+  leaving = null;
   const old = players[front];
   old.pauseVideo();
-  old.setVolume(100);
   at++;
+  extend();
   if (at >= set.length) return finish();
   front = 1 - front;
   layout();
   beginSong();
-  startFront();
-  if (set[at + 1]) old.cueVideoById(clip(set[at + 1]));
+  startFront(style);
+  cueNext();
   save();
-  renderQueue();
-  renderSong();
 }
 
 // YouTube only lets a player start while it is on screen, so a hidden tab holds the next song until it's back.
-function startFront() {
+function startFront(style) {
   if (document.hidden) {
     waitingForView = true;
+    pendingStyle = style;
     say("The next song starts when this tab is back on screen.");
     return;
   }
   waitingForView = false;
   showPlayer();
-  players[front].setVolume(35);
-  entering = true;
+  entering = style;
+  landing = true;
+  volume = shapeFor(style, set[at]).from;
+  players[front].setVolume(volume);
   players[front].playVideo();
 }
 
-function rampUp(player) {
-  clearInterval(fadeIn);
-  let volume = 35;
-  fadeIn = setInterval(() => {
-    volume = Math.min(100, volume + 13);
+// Moves a player's volume from `from` through each [seconds from now, volume] point, evenly in decibels, which
+// is how an even fade sounds to the ear. Steps every 40 ms, so there are no audible jumps.
+function ramp(player, from, points) {
+  clearInterval(fader);
+  const start = performance.now();
+  const steps = [[0, from], ...points];
+  const db = (v) => 20 * Math.log10(Math.max(v, 1) / 100); // 1% is the floor, -40 dB
+  fader = setInterval(() => {
+    const t = (performance.now() - start) / 1000;
+    const i = steps.findIndex(([when]) => when > t);
+    if (i === -1) {
+      volume = steps.at(-1)[1];
+      player.setVolume(volume);
+      return clearInterval(fader);
+    }
+    const [ta, va] = steps[i - 1];
+    const [tb, vb] = steps[i];
+    volume = Math.round(100 * 10 ** ((db(va) + ((db(vb) - db(va)) * (t - ta)) / (tb - ta)) / 20));
     player.setVolume(volume);
-    if (volume === 100) clearInterval(fadeIn);
-  }, 70);
+  }, 40);
+}
+
+function stopTransition() {
+  clearInterval(fader);
+  clearTimeout(cutTimer);
+  clearTimeout(dropTimer);
+  sound?.cancel();
+  sound = null;
+  leaving = null;
+  entering = null;
+  landing = false;
+}
+
+// Skip: on a new find it means "not for me", so it never comes back; on one of your songs, skipping it early
+// counts a little against it. Either way the next song comes in quickly.
+function skipSong() {
+  if (at < 0 || leaving) return;
+  const song = set[at];
+  if (isNewFind(song)) {
+    record("skip", song);
+    replan(null);
+    say(`Skipped "${song.title}". It won't come back.`);
+  } else if (progress() < 0.5) {
+    record("pass", song);
+  }
+  // Still a DJ move, only quicker: the transition these two songs call for, with a two-beat strip.
+  const style = set[at + 1] ? transitionFor(song, set[at + 1]) : "ease";
+  leave(style, 2 * beatOf(song));
+}
+
+function keepFind() {
+  const song = set[at];
+  if (at < 0 || !isNewFind(song)) return;
+  record("keep", song);
+  keptNow = true;
+  renderFind();
+  replan(null);
+  say(`Kept "${song.title}". It's one of your songs now.`);
+}
+
+// Marks where the best part starts, so from now on the song comes in right there.
+function markDrop() {
+  if (at < 0 || leaving) return;
+  const song = set[at];
+  const sec = Math.round((players[front].getCurrentTime?.() ?? 0) * 10) / 10;
+  record("cue", song, { sec });
+  say(`Marked. From now on "${song.title}" starts at ${mmss(Math.round(sec))}.`);
+}
+
+// Marks where the song should stop, however long that makes it, and moves on from here now.
+function markEnd() {
+  if (at < 0 || leaving) return;
+  const song = set[at];
+  const sec = Math.round((players[front].getCurrentTime?.() ?? 0) * 10) / 10;
+  if (sec < clip(song).startSeconds + 10) return say("That's too close to where it started. Mark the end a little later.");
+  record("end", song, { sec });
+  say(`Marked. From now on "${song.title}" stops at ${mmss(Math.round(sec))}.`);
+  const style = set[at + 1] ? transitionFor(song, set[at + 1]) : "ease";
+  leave(style, 2 * beatOf(song));
+}
+
+// Tap along to the beat four times or more and it learns the song's tempo: transitions then build on its beat
+// grid, and the song plays whole phrases.
+function tapBeat() {
+  if (at < 0) return;
+  const now = performance.now();
+  if (now - (taps.at(-1) ?? 0) > 2000) taps = [];
+  taps.push(now);
+  clearTimeout(tapTimer);
+  if (taps.length < 4) return say(`Tap ${taps.length}…`);
+  const gaps = taps.slice(1).map((t, i) => t - taps[i]).sort((a, b) => a - b);
+  let bpm = 60000 / gaps[Math.floor(gaps.length / 2)];
+  while (bpm < 70) bpm *= 2;
+  while (bpm > 180) bpm /= 2;
+  bpm = Math.round(bpm);
+  const song = set[at];
+  say(`${bpm} BPM`);
+  tapTimer = setTimeout(() => {
+    record("bpm", song, { bpm });
+    say(`Got it: ${bpm} BPM. "${song.title}" now plays whole phrases on its beat.`);
+  }, 1500);
+}
+
+// The set keeps going until you stop: when a few songs are left, more are planned on the same curve.
+function extend() {
+  if (set.length - at > 3) return;
+  const lastFind = set.findLastIndex(isNewFind);
+  const more = planSet(catalogue, {
+    languages: chosenLanguages(), scene, count: 8, boost, startSlot: set.length, previous: set.at(-1),
+    exclude: set.map((s) => s.id), prefs, findGap: findGap(), sinceFind: lastFind === -1 ? set.length : set.length - 1 - lastFind,
+  });
+  set = set.concat(more);
+}
+
+function record(t, song, extra = {}) {
+  events.push({ t, id: song.id, artist: song.artist, mood: song.mood, scene, at: Date.now(), ...extra });
+  if (events.length > 2000) events = events.slice(-2000);
+  prefs = learn(events);
+  try {
+    localStorage.setItem(TASTE_KEY, JSON.stringify({ v: 1, events }));
+  } catch {
+    // storage blocked: it learns for this visit only
+  }
+}
+
+function loadTaste() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TASTE_KEY));
+    return Array.isArray(saved?.events) ? saved.events : [];
+  } catch {
+    return [];
+  }
+}
+
+function isNewFind(song) {
+  return Boolean(song?.find) && !prefs.kept.has(song.id);
+}
+
+function progress() {
+  const { startSeconds, endSeconds } = clip(set[at]);
+  const t = players[front].getCurrentTime?.() ?? startSeconds;
+  return (Math.max(startSeconds, t) - startSeconds) / (endSeconds - startSeconds);
 }
 
 // A song that won't play (embedding refused, removed): the playing one moves on, a waiting one is replaced.
@@ -666,33 +936,43 @@ function skipBroken(player) {
   if (at < 0) return;
   if (player === players[front]) {
     say(`"${set[at].title}" wouldn't play, so it was skipped.`);
-    return advance();
+    return jump("cut");
   }
   const [broken] = set.splice(at + 1, 1);
   if (!broken) return;
   say(`"${broken.title}" wouldn't play, so it was taken out of the set.`);
-  if (set[at + 1]) player.cueVideoById(clip(set[at + 1]));
+  cueNext();
   save();
   renderQueue();
 }
 
+// More energy / Bring it down act now: the brain re-plans from the very next song and the DJ moves to it in a
+// couple of seconds, with a drop going up or an ease coming down. Two levels a press, so you can hear it.
 function nudge(step) {
-  const next = Math.max(-MAX_BOOST, Math.min(MAX_BOOST, boost + step));
+  const next = Math.max(-MAX_BOOST, Math.min(MAX_BOOST, boost + 2 * step));
   if (next === boost) return say(step > 0 ? "The energy is already as high as it goes." : "The energy is already as low as it goes.");
   boost = next;
-  replan(step > 0 ? "More energy from the song after next." : "Bringing it down from the song after next.");
+  const style = step > 0 ? "drop" : "ease";
+  replan(null, true, style);
+  say(step > 0 ? "More energy: going up now." : "Bringing it down now.");
+  leave(style, 4 * beatOf(set[at]));
 }
 
-// Re-plans everything after the song that is already waiting, from the same slot of the scene.
-function replan(message) {
+// Re-plans everything after the song that is already waiting (or, with `fromNext`, that one too), from the same
+// slot of the scene.
+function replan(message, fromNext = false, style = null) {
   if (at < 0) return;
-  const keep = set.slice(0, at + 2);
+  const keep = set.slice(0, at + (fromNext ? 1 : 2));
+  const lastFind = keep.findLastIndex(isNewFind);
   const tail = planSet(catalogue, {
-    languages: chosenLanguages(), scene, count: set.length - keep.length, boost,
+    languages: chosenLanguages(), scene, count: Math.max(set.length - keep.length, 6), boost,
     startSlot: keep.length, previous: keep.at(-1), exclude: keep.map((s) => s.id),
+    prefs, findGap: findGap(), sinceFind: lastFind === -1 ? keep.length : keep.length - 1 - lastFind,
   });
   set = keep.concat(tail);
-  say(message);
+  // The waiting player holds the next song: give it the new one (it isn't playing, so this costs nothing).
+  if (fromNext) cueNext(style ?? undefined);
+  if (message) say(message);
   save();
   renderQueue();
 }
@@ -706,7 +986,7 @@ function stop() {
 }
 
 function finish() {
-  const done = `That was ${SCENES[scene].name}: ${set.length} songs. Pick the next scene.`;
+  const done = `That was ${SCENES[scene].name}: ${set.length} songs, every one that fits. Pick the next scene.`;
   leaveShow();
   forget();
   notice(done);
@@ -714,7 +994,7 @@ function finish() {
 
 function leaveShow() {
   clearInterval(timer);
-  clearInterval(fadeIn);
+  stopTransition();
   at = -1;
   waitingForView = false;
   if (document.fullscreenElement) document.exitFullscreen();
@@ -740,12 +1020,23 @@ async function copyLink() {
 
 function renderSong() {
   const song = set[at];
+  keptNow = false;
   flapTitle(song.title);
   $("artist").textContent = song.artist;
   $("why").textContent = [lang(song), song.standIn && "stand-in", song.why].filter(Boolean).join(" · ");
-  $("sr-now").textContent = `Now playing ${song.title} by ${song.artist}.`;
+  renderFind();
+  $("sr-now").textContent = `${isNewFind(song) ? "New find: " : "Now playing "}${song.title} by ${song.artist}.`;
   document.title = `${song.title} · Party Room`;
   paint(song);
+}
+
+// The heads-up on a new find, with Keep and Skip; after Keep it says so until the next song.
+function renderFind() {
+  const fresh = isNewFind(set[at]);
+  $("find").hidden = !fresh && !keptNow;
+  $("find-tag").textContent = keptNow ? "Kept · one of your songs now" : "New find · not in your library yet";
+  $("keep-find").hidden = keptNow;
+  $("skip-find").hidden = keptNow;
 }
 
 function renderQueue() {
@@ -754,8 +1045,10 @@ function renderQueue() {
   $("show-feel").textContent = s.feel;
   $("show-pos").textContent = `${pad(at + 1)}/${pad(set.length)}`;
   const next = set[at + 1];
-  $("next").textContent = next ? `${next.title} — ${next.artist}` : "That's the last song";
-  $("timeline").replaceChildren(...set.map((_, n) => {
+  $("next").textContent = next ? `${isNewFind(next) ? "New find · " : ""}${next.title} — ${next.artist}` : "That's the last song";
+  const from = Math.max(0, at - 6); // the set keeps growing, so show the part around the song playing
+  $("timeline").replaceChildren(...set.slice(from, from + 40).map((_, i) => {
+    const n = from + i;
     const li = el("li", n < at ? "done" : n === at ? "now" : "");
     if (n === at) li.append(el("i"));
     return li;
@@ -842,6 +1135,7 @@ function showView(name) {
   $("tune").hidden = name !== "tune";
   backdrop.run(name === "show");
   if (name === "show") wake();
+  if (name === "pick") renderTaste();
 }
 
 function useScene(key) {
@@ -863,12 +1157,16 @@ function showPlayer() {
 function beginSong() {
   lastTime = -1;
   lastMoveAt = performance.now();
-  riserOn = false;
 }
 
 // Function declarations, not consts: a shared link uses them while the page is still loading.
+// The drop and end you marked move the song's start and end (party.js clipWindow).
 function clip(song) {
-  return clipWindow(song, songLength());
+  return clipWindow(song, songLength(), { start: prefs.cues.get(song.id), end: prefs.ends.get(song.id), bpm: prefs.bpms.get(song.id) });
+}
+
+function findGap() {
+  return FIND_GAPS[document.querySelector("input[name=finds]:checked")?.value ?? "some"];
 }
 
 function songLength() {

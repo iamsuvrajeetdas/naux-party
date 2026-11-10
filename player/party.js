@@ -7,9 +7,22 @@ const RESUME_HOURS = 12; // a saved party older than this isn't offered again
 const sceneOr = (s) => (Object.hasOwn(SCENES, s ?? "") ? s : DEFAULT_SCENE);
 const lengthOr = (n, scene) => (SONG_LENGTHS.includes(n) ? n : SCENES[scene].length);
 
-// What the player loads: the song's clip start, for at most `length` seconds.
-export const clipWindow = (song, length) =>
-  ({ videoId: song.id, startSeconds: song.start, endSeconds: Math.min(song.end, song.start + length) });
+// What the player loads. A song plays from its start (or the drop you marked) for about `length` seconds; an end
+// you marked, or one fixed in songs.txt, is kept as it is, so a song can play longer or shorter than that. With a
+// known tempo it plays whole 4-bar phrases (at least 8 bars), so it ends where a phrase ends. `preroll` starts it
+// that many seconds early, for a transition that runs it silently up to its drop.
+export function clipWindow(song, length, marks = {}) {
+  const start = marks.start ?? song.start;
+  const last = song.duration ? song.duration - 2 : song.end;
+  const end = marks.end ?? (song.fixed ? song.end : undefined);
+  const bpm = marks.bpm ?? song.bpm;
+  const want = bpm ? phrase(length, bpm) : length;
+  const endSeconds = end !== undefined && end > start + 10 ? Math.min(end, last) : Math.min(last, start + want);
+  return { videoId: song.id, startSeconds: Math.max(0, start - (marks.preroll ?? 0)), endSeconds };
+}
+
+// The length in whole 4-bar phrases (at least 8 bars of 4 beats) closest to `length` seconds.
+const phrase = (length, bpm) => (Math.max(8, Math.round((length * bpm) / 240 / 4) * 4) * 240) / bpm;
 
 export const shareHash = ({ ids, scene, length }) =>
   `#${new URLSearchParams({ set: ids.join("."), m: scene, len: String(length) })}`;

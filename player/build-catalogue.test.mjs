@@ -27,11 +27,14 @@ test("pickResult skips lyric videos and remixes, falling back to the first resul
   assert.equal(pickResult([item("a", "Song (Lyrics)"), item("b", "Song | Official Video")]), "b");
   assert.equal(pickResult([item("a", "Song slowed + reverb")]), "a");
   assert.equal(pickResult([item("a", "SONG (Sped Up)"), item("b", "Song nightcore"), item("c", "SONG")]), "c");
+  assert.equal(pickResult([item("a", "Memory Reboot (Slowed)"), item("b", "Memory Reboot")], "Memory Reboot - Slowed"), "a"); // asked for
   assert.equal(pickResult([]), null);
 });
 
-test("clipFor uses the given clip, else 75 s from 0:30, and fits short videos", () => {
-  assert.deepEqual(clipFor(222), { start: 30, end: 105 });
+test("clipFor uses the given clip, else 75 s from a fifth of the way in, and fits short videos", () => {
+  assert.deepEqual(clipFor(222), { start: 44, end: 119 }); // a fifth of the way in
+  assert.deepEqual(clipFor(130), { start: 30, end: 105 });
+  assert.deepEqual(clipFor(413), { start: 75, end: 150 });
   assert.deepEqual(clipFor(222, 40, 115), { start: 40, end: 115 });
   assert.deepEqual(clipFor(90), { start: 0, end: 75 });
   assert.equal(clipFor(1), null);
