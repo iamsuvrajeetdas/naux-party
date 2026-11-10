@@ -17,8 +17,8 @@ export const SCENES = {
     moods: { swagger: 3, midnight: 2, adrenaline: 1 }, target: cycle([6, 7, 6, 7]),
   },
   deepWork: { // your "instrumental saturday morning" playlist; `only`: nothing outside its moods, so no vocals
-    n: 3, name: "Deep Work", feel: "On your own, no vocals", minutes: 90, length: 75, color: "#3fae8c",
-    moods: { instrumental: 3 }, only: true, target: cycle([6, 6, 7, 6]),
+    n: 3, name: "Deep Work", feel: "On your own, no vocals", minutes: 90, length: 0, color: "#3fae8c",
+    moods: { instrumental: 3 }, only: true, pomodoro: true, target: cycle([6, 6, 7, 6]), // whole tracks, with a focus timer
   },
   walkout: {
     n: 4, name: "Walkout", feel: "The ten minutes before a client call", minutes: 10, length: 45, color: "#f08a24",
@@ -73,6 +73,8 @@ export const MOOD_FLOW = {
 
 export const SONG_LENGTHS = [25, 45, 75, 0]; // seconds of each song that play; 0 = the whole song
 export const STALL_SECONDS = 30; // longer than a typical ad, so only a song that is really stuck gets skipped
+export const NO_START_SECONDS = 6; // a song that hasn't started this long after its turn came is blocked: skip it
+export const POMODORO = { focus: 25 * 60, rest: 5 * 60 }; // Deep Work's focus timer, in seconds
 
 // How the DJ moves from one song to the next, in beats of the next song's tempo (fx.js has the shape; planner.js
 // transitionFor picks the kind from the change in energy). strip: the playing song fades out over these beats.

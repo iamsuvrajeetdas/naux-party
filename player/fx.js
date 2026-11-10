@@ -63,6 +63,14 @@ export function popFx() {
   blip(pop, 0.14, t, 0.07);
 }
 
+// The focus timer's bell: two soft notes a fifth apart. It rings even with button sounds off; Mute silences it.
+export function chimeFx() {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  blip(new OscillatorNode(ctx, { type: "sine", frequency: 660 }), 0.2, t, 1.2);
+  blip(new OscillatorNode(ctx, { type: "sine", frequency: 990 }), 0.16, t + 0.18, 1.4);
+}
+
 // Plays `source` (heard through `node`) with a fast rise to `level` and a fall over `seconds`.
 function blip(source, level, at, seconds, node = source) {
   const gain = new GainNode(ctx, { gain: 0.0001 });

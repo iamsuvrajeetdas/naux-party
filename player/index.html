@@ -182,6 +182,8 @@
   .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--terra); box-shadow: inset 1px 1px 2px rgb(255 240 220 / .5), 0 2px 0 var(--terra-d); animation: bulge var(--beat) ease-in-out infinite; }
   .feel-strip { color: var(--ink-soft); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .stamp { display: flex; gap: 14px; font-variant-numeric: tabular-nums; }
+  .pomo { font-weight: 900; color: var(--ink); }
+  .pomo.rest { color: #ff7a3d; }
   body.muted .stamp::before { content: "Muted"; }
   body.paused .stamp::before { content: "Paused"; }
   body.paused.muted .stamp::before { content: "Paused · Muted"; }
@@ -279,16 +281,16 @@
     <h1 class="wordmark">Party Room</h1>
     <p class="mono dim"><span id="count">Loading</span> · <time id="clock-a"></time></p>
   </header>
-  <p class="intro">Songs for each part of the day, mixed like a DJ set. Play these scenes, make your own, or send them to a friend.</p>
+  <p class="intro">My songs, sorted by the moments of my day and mixed the way a DJ would. Play a scene, or make your own.</p>
   <div id="modes" class="modes">
     <div class="chips" role="radiogroup" aria-label="Whose scenes">
-      <label class="chip clay sand"><input type="radio" name="mode" value="party" checked><span>Party Room's scenes</span></label>
-      <label id="mode-yours" class="chip clay sand" hidden><input type="radio" name="mode" value="yours"><span>Your scenes</span></label>
-      <label id="mode-sent" class="chip clay sand" hidden><input type="radio" name="mode" value="sent"><span>Sent to you</span></label>
+      <label class="chip clay sand"><input type="radio" name="mode" value="party" checked><span>Party Room</span></label>
+      <label id="mode-yours" class="chip clay sand" hidden><input type="radio" name="mode" value="yours"><span>Yours</span></label>
+      <label id="mode-sent" class="chip clay sand" hidden><input type="radio" name="mode" value="sent"><span>From a friend</span></label>
     </div>
     <p class="mode-actions">
-      <button id="make-own" class="clay terra" type="button">Make your own scenes</button>
-      <button id="send-scenes" class="clay slate" type="button" hidden>Send these scenes</button>
+      <button id="make-own" class="clay terra" type="button">Make your own</button>
+      <button id="send-scenes" class="clay slate" type="button" hidden>Send to a friend</button>
     </p>
   </div>
   <div id="notice" class="notice surface" hidden>
@@ -302,7 +304,7 @@
   <ol id="board" class="board"></ol>
   <div id="taste" class="taste surface" hidden>
     <span id="taste-text"></span>
-    <button id="export" class="clay sage" type="button">Export what it learned</button>
+    <button id="export" class="clay sage" type="button">Save what it learned</button>
   </div>
 </main>
 
@@ -316,14 +318,17 @@
     <p id="tune-feel" class="feel-big"></p>
     <div class="opts">
       <fieldset><legend class="mono">Languages</legend><div id="languages" class="chips"></div></fieldset>
-      <fieldset><legend class="mono">Each song plays</legend><div id="lengths" class="chips"></div></fieldset>
+      <fieldset><legend class="mono">Play each song for</legend><div id="lengths" class="chips"></div></fieldset>
       <fieldset><legend class="mono">Sounds</legend>
         <div class="chips">
-          <label class="chip clay slate"><input type="checkbox" id="fx" checked><span>Transition sound</span></label>
-          <label class="chip clay slate"><input type="checkbox" id="clicks" checked><span>Button clicks</span></label>
+          <label class="chip clay slate"><input type="checkbox" id="fx" checked><span>DJ fills between songs</span></label>
+          <label class="chip clay slate"><input type="checkbox" id="clicks" checked><span>Button sounds</span></label>
         </div>
       </fieldset>
-      <fieldset><legend class="mono">New finds in the set</legend><div id="finds" class="chips"></div></fieldset>
+      <fieldset><legend class="mono">New finds</legend><div id="finds" class="chips"></div></fieldset>
+      <fieldset id="pomo-set" hidden><legend class="mono">Pomodoro</legend>
+        <div class="chips"><label class="chip clay heather"><input type="checkbox" id="pomodoro" checked><span>25 min focus, 5 min break</span></label></div>
+      </fieldset>
     </div>
     <div class="go">
       <button id="start" class="start clay terra" type="button" disabled><span id="start-label">Warming up</span><span aria-hidden="true">→</span></button>
@@ -336,14 +341,14 @@
     <p class="order-head mono"><span id="order-label">Running order</span><span>Energy</span></p>
     <div id="take" class="take">
       <p class="order-actions">
-        <button id="fits" class="clay sage" type="button">Sounds right</button>
-        <button id="reshuffle" class="clay heather" type="button">Change it</button>
+        <button id="fits" class="clay sage" type="button">Keep this mix</button>
+        <button id="reshuffle" class="clay heather" type="button">Try other songs</button>
       </p>
       <p class="take-row">
         <a id="yt-list" class="clay terra" href="https://www.youtube.com/" target="_blank" rel="noopener">Open on YouTube</a>
         <button id="save-spotify" class="clay sage" type="button" hidden>Save to Spotify</button>
-        <button id="copy-list" class="clay slate" type="button">Copy for Spotify</button>
-        <button id="save-list" class="clay sand" type="button">Save the list</button>
+        <button id="copy-list" class="clay slate" type="button">Copy song list</button>
+        <button id="save-list" class="clay sand" type="button">Download list</button>
       </p>
       <p id="take-note" class="take-note" role="status"></p>
     </div>
@@ -358,11 +363,11 @@
   </div>
   <div>
     <h2 id="make-title">Your scenes</h2>
-    <p class="feel-big">Name the moments of your day. Each one gets songs from the Party Room, picked for how it should feel. The moods fill in from the name, and a row you leave empty keeps its suggestion.</p>
+    <p class="feel-big">Name up to eight moments in your day. Each gets songs picked for how it should feel. Leave a row blank to keep the example.</p>
     <ol id="make-list" class="make-list"></ol>
     <div class="go">
       <button id="make-go" class="start clay terra" type="button"><span>Build my scenes</span><span aria-hidden="true">→</span></button>
-      <button id="make-party" class="clay sand" type="button">Start from the Party Room's scenes</button>
+      <button id="make-party" class="clay sand" type="button">Copy the Party Room's scenes</button>
     </div>
   </div>
 </section>
@@ -374,7 +379,7 @@
   <header class="strip surface">
     <p class="ticket"><span class="dot" aria-hidden="true"></span><span id="show-scene"></span></p>
     <p id="show-feel" class="feel-strip"></p>
-    <p class="stamp"><span id="show-pos"></span><time id="clock-b"></time></p>
+    <p class="stamp"><span id="pomo" class="pomo" hidden></span><span id="show-pos"></span><time id="clock-b"></time></p>
   </header>
   <p id="toast" class="toast" role="status"></p>
   <div class="stage">
@@ -444,10 +449,10 @@
 
 <script src="https://www.youtube.com/iframe_api"></script>
 <script type="module">
-import { DEFAULT_SCENE, FIND_GAPS, LANGUAGES, MAX_BOOST, SCENES, SONG_LENGTHS, STALL_SECONDS, TRANSITIONS, tempoOf } from "./rules.js";
+import { DEFAULT_SCENE, FIND_GAPS, LANGUAGES, MAX_BOOST, NO_START_SECONDS, POMODORO, SCENES, SONG_LENGTHS, STALL_SECONDS, TRANSITIONS, tempoOf } from "./rules.js";
 import { TRANSITION_WORDS, placeFinds, planSet, setNote, transitionFor } from "./planner.js";
 import { clipWindow, readShare, restoreParty, saveParty, shareHash } from "./party.js";
-import { bridge, clickSounds, muteFx, popFx, squishFx, unlockFx } from "./fx.js";
+import { bridge, chimeFx, clickSounds, muteFx, popFx, squishFx, unlockFx } from "./fx.js";
 import { artColors, clayTones, shades } from "./display.js";
 import { learn, learnedNote } from "./taste.js";
 import { FEELS, MAX_SCENES, feelOf, guessScene, readSetup, setupHash, songLines, songsMarkdown, toScene, youtubeListUrl } from "./scenes.js";
@@ -509,6 +514,8 @@ let idleTimer = null;
 let toastTimer = null;
 let pauseTimer = null;
 let pressedAt = -1e9; // when a finger last pressed a clay control
+let enteredAt = 0; // when the song now on screen was told to play
+let pomo = null; // Deep Work's focus timer: { phase: "focus" | "rest", endsAt }
 
 // Module scripts run late, so the API may already be loaded.
 if (window.YT?.loaded) createPlayers();
@@ -657,7 +664,7 @@ function onStateChange(e) {
     pauseTimer = setTimeout(() => {
       document.body.classList.add("paused");
       $("pause").setAttribute("aria-pressed", "true");
-      say("Paused. Press play to carry on.");
+      say(pomo?.phase === "rest" ? "Break. Music's paused till it's over." : "Paused.");
     }, 700);
   }
   if (e.data === YT.PlayerState.ENDED) jump("blend");
@@ -715,7 +722,7 @@ function renderBoard() {
     const fit = catalogue.filter((song) => !isNewFind(song) && (s.moods[song.mood] ?? 0) >= 2).length;
     tile.disabled = fit < 4; // a new scene whose songs are still being found
     tile.append(el("span", "num", pad(s.n)), el("span", "name", s.name), el("span", "feel", s.feel), curve,
-      el("span", "meta", tile.disabled ? (s.custom ? "Few songs fit yet" : "Songs on their way") : `${fit} songs fit`));
+      el("span", "meta", tile.disabled ? (s.custom ? "Only a few songs so far" : "Songs coming soon") : `${fit} songs`));
     tile.onclick = () => openTune(key, tile);
     const li = el("li");
     li.append(tile);
@@ -730,7 +737,7 @@ function renderTaste() {
   const counts = [[prefs.kept.size, "kept"], [prefs.blocked.size, "skipped"], [prefs.cues.size, "drop marked", "drops marked"],
     [prefs.ends.size, "end marked", "ends marked"], [prefs.bpms.size, "tempo tapped", "tempos tapped"], [whole, "heard whole"]];
   const parts = counts.filter(([n]) => n).map(([n, one, many = one]) => `${n} ${n === 1 ? one : many}`);
-  $("taste-text").textContent = `What it has learned: ${parts.join(" · ") || "which songs you let play and which you skip early"}`;
+  $("taste-text").textContent = parts.length ? `Learned so far: ${parts.join(" · ")}` : "Learning from what you keep and skip.";
 }
 
 // Downloads everything you've taught it; node player/apply-taste.mjs writes it into the song files.
@@ -753,8 +760,8 @@ function loadSharedOrSaved() {
     sent = scenes;
     register("sent", sent);
     useMode("sent");
-    const what = scenes.length === 1 ? "a scene" : `${scenes.length} scenes`;
-    notice(`Someone sent you ${what}: ${scenes.map((d) => d.name).join(", ")}. Play them here, or make them yours to keep.`, null, { label: "Make them mine", run: adoptSent });
+    const [what, them] = scenes.length === 1 ? ["a scene", "it"] : [`${scenes.length} scenes`, "them"];
+    notice(`A friend sent you ${what}: ${scenes.map((d) => d.name).join(", ")}. Play ${them}, or keep ${them}.`, null, { label: `Keep ${them}`, run: adoptSent });
   } else offerResume();
 }
 
@@ -816,6 +823,7 @@ function openTune(key, row = null, shared = null) {
   $("tune-n").textContent = `${pad(s.n)} / ${pad(KEYS.length)}`;
   $("tune-name").textContent = s.name;
   $("tune-feel").textContent = s.feel;
+  $("pomo-set").hidden = !s.pomodoro;
   setLength(shared?.length ?? s.length);
   if (shared) {
     set = shared.set;
@@ -869,7 +877,7 @@ function renderOrder(shared) {
   }));
   renderSummary();
   $("tune-note").textContent = setNote(set) ?? "";
-  $("learned").textContent = learnedNote(prefs, scene) ?? "Keep or skip new finds as they play, and it learns what you like in each scene.";
+  $("learned").textContent = learnedNote(prefs, scene) ?? "Keep or skip new finds as they play; it learns your taste for each scene.";
   $("take").hidden = !set.length;
   $("yt-list").href = youtubeListUrl(set);
   $("take-note").textContent = "";
@@ -879,8 +887,8 @@ function renderOrder(shared) {
 function renderSummary() {
   const finds = set.filter(isNewFind).length;
   $("summary").textContent = set.length
-    ? `${set.length} lined up · ${minutes()}${finds ? ` · ${finds} new` : ""} · keeps going till you stop`
-    : "Pick at least one language";
+    ? `${set.length} songs · ${minutes()}${finds ? ` · ${finds} new finds` : ""} · plays until you stop`
+    : "Pick a language to start";
 }
 
 function updateStart() {
@@ -905,6 +913,8 @@ function startAt(index) {
   players.forEach((p) => p.setVolume(100));
   volume = 100;
   setMuted(false);
+  pomo = SCENES[scene].pomodoro && $("pomodoro").checked ? { phase: "focus", endsAt: Date.now() + POMODORO.focus * 1000 } : null;
+  $("pomo").hidden = !pomo;
   beginSong();
   players[0].loadVideoById({ videoId: current.videoId, startSeconds: current.startSeconds }); // started by this click, so it may play with sound
   cueNext();
@@ -916,6 +926,7 @@ function startAt(index) {
 }
 
 function tick() {
+  pomodoroTick();
   const song = set[at];
   const player = players[front];
   const now = performance.now();
@@ -926,6 +937,13 @@ function tick() {
   }
   if (now - lastMoveAt > STALL_SECONDS * 1000) {
     say(`"${song.title}" got stuck, so it was skipped.`);
+    return jump("cut");
+  }
+  // A song that hasn't started a few seconds after its turn is blocked here (or wants a sign-in): skip it, so a
+  // change of energy never leaves you in silence.
+  if (entering && now - enteredAt > NO_START_SECONDS * 1000 && [-1, YT.PlayerState.CUED].includes(player.getPlayerState?.())) {
+    stopTransition();
+    say(`"${song.title}" wouldn't start, so it was skipped.`);
     return jump("cut");
   }
   if (landing) return; // the next song is running up silently to its drop
@@ -1019,6 +1037,7 @@ function startFront(style) {
   waitingForView = false;
   showPlayer();
   entering = style;
+  enteredAt = performance.now();
   landing = true;
   volume = shapeFor(style, set[at]).from;
   players[front].setVolume(volume);
@@ -1100,7 +1119,7 @@ function markEnd() {
   if (at < 0 || leaving) return;
   const song = set[at];
   const sec = Math.round((players[front].getCurrentTime?.() ?? 0) * 10) / 10;
-  if (sec < current.startSeconds + 10) return say("That's too close to where it started. Mark the end a little later.");
+  if (sec < current.startSeconds + 10) return say("Too early to end it. Try a little later.");
   record("end", song, { sec });
   const where = mmss(Math.round(sec));
   say(songLength() ? `End saved. From now on "${song.title}" stops at ${where}.` : `End saved at ${where}. When songs play as clips, "${song.title}" stops there.`);
@@ -1126,7 +1145,7 @@ function tapBeat() {
   say(`${bpm} BPM`);
   tapTimer = setTimeout(() => {
     record("bpm", song, { bpm });
-    say(songLength() ? `Got it: ${bpm} BPM. "${song.title}" now plays whole phrases on its beat.` : `Got it: ${bpm} BPM. "${song.title}" now changes on its beat.`);
+    say(`Got it, ${bpm} BPM. Changes will land on the beat.`);
   }, 1500);
 }
 
@@ -1190,11 +1209,11 @@ function skipBroken(player) {
 // couple of seconds, with a drop going up or an ease coming down. Two levels a press, so you can hear it.
 function nudge(step) {
   const next = Math.max(-MAX_BOOST, Math.min(MAX_BOOST, boost + 2 * step));
-  if (next === boost) return say(step > 0 ? "The energy is already as high as it goes." : "The energy is already as low as it goes.");
+  if (next === boost) return say(step > 0 ? "That's as high as it goes." : "That's as low as it goes.");
   boost = next;
   const style = step > 0 ? "drop" : "ease";
   replan(null, true, style);
-  say(step > 0 ? "More energy: going up now." : "Bringing it down now.");
+  say(step > 0 ? "Energy up." : "Energy down.");
   leave(style, 4 * beatOf(set[at]));
 }
 
@@ -1251,6 +1270,21 @@ function wholeSong() {
   renderControls();
 }
 
+// Deep Work's Pomodoro: 25 minutes of music, then a 5-minute break with the music paused, a bell at each turn.
+function pomodoroTick() {
+  if (!pomo) return;
+  const left = Math.max(0, Math.ceil((pomo.endsAt - Date.now()) / 1000));
+  $("pomo").textContent = `${pomo.phase === "focus" ? "Focus" : "Break"} ${mmss(left)}`;
+  $("pomo").classList.toggle("rest", pomo.phase === "rest");
+  if (left || leaving || entering || landing || waitingForView) return; // mid-change, the next song would play into the break
+  chimeFx();
+  const resting = pomo.phase === "focus";
+  pomo = { phase: resting ? "rest" : "focus", endsAt: Date.now() + (resting ? POMODORO.rest : POMODORO.focus) * 1000 };
+  if (resting) players[front].pauseVideo();
+  else players[front].playVideo();
+  say(resting ? "Break. Music's paused till it's over." : "Back to it. 25 minutes.");
+}
+
 // Pause holds the song where it is (YouTube's own pause); press again to carry on.
 function togglePause() {
   if (at < 0 || leaving || landing || waitingForView) return;
@@ -1290,7 +1324,7 @@ function useMode(m) {
   $("mode-yours").hidden = !mine.length;
   $("mode-sent").hidden = !sent;
   $("send-scenes").hidden = mode === "party";
-  $("make-own").textContent = mine.length ? "Change your scenes" : "Make your own scenes";
+  $("make-own").textContent = mine.length ? "Edit yours" : "Make your own";
   if (catalogue.length) renderBoard();
 }
 
@@ -1377,7 +1411,7 @@ function adoptSent() {
   register("sent", null);
   history.replaceState(null, "", location.pathname);
   useMode("yours");
-  notice("They're yours now, kept in this browser. Change them any time with Change your scenes.");
+  notice("Saved under Yours, in this browser.");
 }
 
 // Sends the board's scenes as a link: whoever opens it can play them or make them their own.
@@ -1395,7 +1429,7 @@ async function sendScenes() {
   }
   try {
     await navigator.clipboard.writeText(url);
-    notice("Link copied. Whoever opens it can play these scenes or make them their own.");
+    notice("Link copied. Anyone who opens it gets these scenes.");
   } catch {
     prompt("Copy this link:", url);
   }
@@ -1405,20 +1439,20 @@ async function sendScenes() {
 function soundsRight() {
   for (const song of set.slice(0, 10)) record("fit", song);
   $("learned").textContent = learnedNote(prefs, scene) ?? "";
-  $("take-note").textContent = `Saved. ${SCENES[scene].name} leans this way from now on.`;
+  $("take-note").textContent = `Noted. ${SCENES[scene].name} will play more like this.`;
 }
 
 // Change it: a fresh set, with other songs where there are enough of them.
 function changeIt() {
   plan(set.map((s) => s.id));
-  $("take-note").textContent = "New songs lined up.";
+  $("take-note").textContent = "Here's another mix.";
 }
 
 // "Artist - Title" lines: paste them into a playlist import tool to make the set a Spotify playlist.
 async function copyList() {
   try {
     await navigator.clipboard.writeText(songLines(set));
-    $("take-note").textContent = `Copied ${set.length} songs as "Artist - Title" lines. Paste them into a playlist import tool to make a Spotify playlist.`;
+    $("take-note").textContent = `Copied ${set.length} songs. Paste them into a playlist importer such as Soundiiz or TuneMyMusic to make a Spotify playlist.`;
   } catch {
     prompt("Copy these songs:", songLines(set));
   }
@@ -1471,7 +1505,7 @@ async function runSpotify(token, job) {
 const spotifyReturn = () => `${location.origin}${location.pathname}`; // must match a redirect URI in the Spotify app
 
 function spotifyTrouble(e) {
-  if (e.status === 403) return "Spotify only lets this player save for people its owner has added in Spotify's dashboard. Copy for Spotify works for everyone.";
+  if (e.status === 403) return "Spotify only lets people its owner has added save from here. Copy song list works for everyone.";
   if (e.status === 401) return "Spotify signed you out. Press Save to Spotify again.";
   if (e.status === 429) return "Spotify is busy. Try again in a minute.";
   return `Spotify didn't save the playlist (${e.message}).`;
@@ -1497,7 +1531,7 @@ function writeSession(key, value) {
 function saveList() {
   const name = SCENES[scene].name;
   download(`${name}.md`, songsMarkdown(`${name} · Party Room`, set), "text/markdown");
-  $("take-note").textContent = `Saved ${set.length} songs with their YouTube links.`;
+  $("take-note").textContent = `Downloaded ${set.length} songs with their YouTube links.`;
 }
 
 // Stop keeps the party saved, so the board offers to pick it up again.
@@ -1509,7 +1543,7 @@ function stop() {
 }
 
 function finish() {
-  const done = `That was ${SCENES[scene].name}: ${set.length} songs, every one that fits. Pick the next scene.`;
+  const done = `That's every ${SCENES[scene].name} song. Pick another scene.`;
   leaveShow();
   forget();
   notice(done);
@@ -1520,6 +1554,8 @@ function leaveShow() {
   stopTransition();
   at = -1;
   waitingForView = false;
+  pomo = null;
+  $("pomo").hidden = true;
   $("pause").setAttribute("aria-pressed", "false");
   if (document.fullscreenElement) document.exitFullscreen();
   document.title = "Party Room";
@@ -1539,7 +1575,7 @@ async function copyLink() {
   const url = `${location.origin}${location.pathname}${shareHash({ ids: set.map((s) => s.id), scene, length: songLength() })}`;
   try {
     await navigator.clipboard.writeText(url);
-    say("Link copied. Whoever opens it gets this set, ready to play.");
+    say("Link copied. Anyone who opens it gets this exact set.");
   } catch {
     prompt("Copy this link:", url);
   }
@@ -1567,7 +1603,7 @@ function renderSong(style = null) {
 function renderFind() {
   const fresh = isNewFind(set[at]);
   $("find").hidden = !fresh && !keptNow;
-  $("find-tag").textContent = keptNow ? "Kept · one of your songs now" : "New find · not in your library yet";
+  $("find-tag").textContent = keptNow ? "Kept. It's in your songs now" : "New find: not in your songs yet";
   $("keep-find").hidden = keptNow;
   $("skip-find").hidden = keptNow;
 }
