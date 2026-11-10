@@ -1,7 +1,7 @@
 // Run with Node 24: node --test "player/*.test.mjs"
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hexToRgb, luminance, paletteFrom, readable, shades, toHsl } from "./display.js";
+import { clayTones, hexToRgb, luminance, paletteFrom, shades, toHsl } from "./display.js";
 
 const pixels = (...groups) => Uint8ClampedArray.from(groups.flatMap(([n, rgb]) => Array.from({ length: n }, () => [...rgb, 255]).flat()));
 const hue = (hex) => Math.round(toHsl(hexToRgb(hex))[0]);
@@ -16,11 +16,16 @@ test("paletteFrom finds an image's main colours, most present first, and none in
   assert.deepEqual(face.map(hue), [hue(face[0]), 233]); // the second brown is too close to the first, so the blue comes next
 });
 
-test("readable lightens a dark colour until small text in it reads on the page, and keeps a light one", () => {
-  const navy = readable("#1a237e");
-  assert.ok(luminance(hexToRgb(navy)) >= 0.3, navy);
-  assert.equal(hue(navy), hue("#1a237e"));
-  assert.equal(readable("#ffd400"), "#ffd400");
+test("clayTones turns any colour into clay that dark text reads on, with a darker edge and a pale table", () => {
+  const ink = luminance(hexToRgb("#3a2a3f"));
+  const contrast = (l) => (l + 0.05) / (ink + 0.05);
+  for (const hex of ["#1a237e", "#ffd400", "#e8553d", "#0d4a60", "#7a1fa2", "#2e7d32"]) {
+    const { clay, edge, table } = clayTones(hex);
+    const [c, e, t] = [clay, edge, table].map((x) => luminance(hexToRgb(x)));
+    assert.ok(e < c && c < t, `${hex}: edge, clay and table get lighter in that order`);
+    assert.ok(contrast(c) >= 4.5, `${hex}: the page's dark text on its clay`);
+    assert.ok(Math.abs(hue(clay) - hue(hex)) <= 2, `${hex}: keeps its hue`);
+  }
 });
 
 test("shades gives the colour and two neighbours on the colour wheel", () => {

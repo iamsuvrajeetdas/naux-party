@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0b0c">
+<meta name="theme-color" content="#f6ece4">
 <title>Party Room</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap">
 <!--
   The Party room as a static page, in three steps: pick a scene of your day, tune it (languages, how long each
-  song plays), then the show: a full-screen display that plays the set like a DJ. The brain (planner.js) picks
+  song plays), then the show, which plays the set like a DJ, all in modelling clay. The brain (planner.js) picks
   each song by scene, energy, mood and tempo, and the next song waits, loaded, in a second player. Serve this
   folder over http (YouTube needs a Referer, so file:// won't work):
     python3 -m http.server 8791 -d player   then open http://localhost:8791
@@ -21,167 +21,210 @@
   play out, and drops you mark teach it what you like in each scene (taste.js, stored in this browser).
 -->
 <style>
+  /* Clay: the whole page is modelling clay. Surfaces have a fine grain and soft light from the top left; a control
+     is a raised lump that squashes under a finger, keeps a fingerprint for a moment and wobbles back (the script
+     does the print, the wobble and the sounds). The colours come from the scene, then from each song's artwork,
+     turned into clay tones (display.js clayTones). */
   :root {
-    color-scheme: dark;
-    --bg: #0b0b0c; --ink: #f2eee6; --dim: #9a968f; --rule: #2c2b29; --on-color: #0b0b0c;
-    --scene: #e8553d; /* the scene being tuned or played */
-    --live: #f2eee6; /* from the playing song's artwork, made readable on the dark page */
+    color-scheme: light;
+    --ink: #3a2a3f; --ink-soft: rgb(58 42 63 / .74);
+    --table: #f6ece4; --clay: #f2c3b2; --edge: #cf8f78; /* replaced by the scene's, then the song's */
+    --b1: #f2c3b2; --b2: #86dcb8; --b3: #bba6ff; /* the clay blobs behind the show */
+    --screen: #3b3347; --screen-edge: #2a2333;
+    --coral: #ff8f7e; --coral-d: #d6604d; --mint: #86dcb8; --mint-d: #4cab84; --butter: #ffd772; --butter-d: #d6a535;
+    --lilac: #bba6ff; --lilac-d: #8770d4; --sky: #86c9ff; --sky-d: #4c94d4;
+    --grain: radial-gradient(rgb(60 30 50 / .07) .7px, transparent .9px), radial-gradient(rgb(255 255 255 / .22) .7px, transparent .9px);
+    --lit: radial-gradient(120% 90% at 30% 18%, rgb(255 255 255 / .6), rgb(255 255 255 / 0) 55%);
+    --raised: inset 5px 6px 10px rgb(255 255 255 / .55), inset -6px -8px 14px rgb(60 20 40 / .22);
+    --pressed: inset 7px 9px 16px rgb(60 20 40 / .3), inset -3px -3px 8px rgb(255 255 255 / .4);
     --beat: .6s;
-    --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-    --ease: cubic-bezier(.7, 0, .2, 1);
+    --sq: 1; /* how far the clay gives under a finger */
+    --display: "Fredoka", "Nunito", "Arial Rounded MT Bold", system-ui, sans-serif;
+    --ui: "Nunito", system-ui, sans-serif;
     --gutter: clamp(16px, 2.4vw, 32px);
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink); }
-  body { font: 400 16px/1.4 var(--display); -webkit-font-smoothing: antialiased; }
+  html, body { margin: 0; background: var(--table); color: var(--ink); }
+  body { font: 600 16px/1.4 var(--ui); -webkit-font-smoothing: antialiased; transition: background-color .8s ease; }
   body[data-view="tune"], body[data-view="show"] { overflow: hidden; }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
-  button:disabled { cursor: default; opacity: .45; }
-  :focus-visible { outline: 2px solid var(--live); outline-offset: 3px; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
   p { margin: 0; }
-  .mono { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: .07em; text-transform: uppercase; }
-  .dim { color: var(--dim); }
+  .mono { font: 800 12px/1.25 var(--ui); letter-spacing: .12em; text-transform: uppercase; }
+  .dim { color: var(--ink-soft); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  kbd { font: inherit; opacity: .6; margin-left: .7em; }
+  kbd { font: inherit; opacity: .55; margin-left: .45em; }
   @media (hover: none) { kbd, .keys { display: none; } }
-  .btn { appearance: none; background: none; border: 1px solid currentColor; padding: 10px 14px 9px;
-    font: 500 12px/1 var(--mono); letter-spacing: .07em; text-transform: uppercase; }
-  .btn:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-  .btn-solid { background: var(--ink); color: var(--bg); }
-  @media (hover: none) { .btn { padding-block: 14px 13px; } } /* bigger targets for fingers */
 
-  /* 1. The board of scenes, numbered in the order a day runs */
+  /* Clay surfaces and controls */
+  .surface, .clay { background-color: var(--c, var(--clay)); background-image: var(--grain), var(--lit);
+    background-size: 5px 5px, 7px 7px, 100% 100%; background-position: 0 0, 3px 2px, 0 0; }
+  .surface { box-shadow: var(--raised), 0 6px 0 var(--d, var(--edge)), 0 14px 22px rgb(60 30 50 / .18); }
+  .clay { --c: var(--butter); --d: var(--butter-d);
+    appearance: none; border: 0; margin: 0; position: relative; overflow: hidden;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px;
+    font: 800 13px/1 var(--ui); letter-spacing: .03em; color: var(--ink);
+    border-radius: 24px 21px 23px 22px / 22px 24px 21px 23px;
+    box-shadow: var(--raised), 0 7px 0 var(--d), 0 16px 22px rgb(60 30 50 / .22);
+    transition: transform .11s cubic-bezier(.3, .7, .4, 1), box-shadow .11s ease;
+    -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .clay[aria-pressed="true"] { transform: translateY(5px); box-shadow: var(--pressed), 0 2px 0 var(--d), 0 6px 10px rgb(60 30 50 / .18); }
+  .clay:active:not(:disabled) { transform: translateY(calc(6px * var(--sq))) scale(calc(1 + .1 * var(--sq)), calc(1 - .16 * var(--sq)));
+    box-shadow: var(--pressed), 0 1px 0 var(--d), 0 5px 9px rgb(60 30 50 / .18); }
+  .clay:disabled { opacity: .55; box-shadow: var(--raised), 0 3px 0 var(--d); }
+  .coral { --c: var(--coral); --d: var(--coral-d); }
+  .mint { --c: var(--mint); --d: var(--mint-d); }
+  .butter { --c: var(--butter); --d: var(--butter-d); }
+  .lilac { --c: var(--lilac); --d: var(--lilac-d); }
+  .sky { --c: var(--sky); --d: var(--sky-d); }
+  .round { padding: 0; width: 64px; height: 62px; border-radius: 50% 46% 52% 48% / 48% 52% 46% 54%; }
+  .round.big { width: 84px; height: 82px; border-radius: 48% 52% 50% 50% / 52% 48% 53% 47%; }
+  .round.small { width: 50px; height: 48px; }
+  .bead { display: block; width: 12px; height: 12px; border-radius: 50%; background: rgb(60 30 50 / .28); box-shadow: inset 1px 2px 3px rgb(0 0 0 / .25); transition: background-color .2s, box-shadow .2s; }
+  [aria-pressed="true"] > .bead { background: #ff6a3d; box-shadow: 0 0 10px #ff6a3d; }
+  .print { position: absolute; width: 32px; height: 40px; margin: -20px 0 0 -16px; border-radius: 50%; pointer-events: none;
+    background: repeating-radial-gradient(ellipse at 50% 58%, rgb(50 20 40 / .32) 0 1.1px, transparent 1.4px 3px);
+    box-shadow: inset 0 3px 7px rgb(50 20 40 / .3), inset 0 -2px 4px rgb(255 255 255 / .5);
+    -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent); mask-image: radial-gradient(closest-side, #000 62%, transparent);
+    animation: print 3.2s ease-out forwards; }
+  @keyframes print { 0% { opacity: 0; transform: rotate(var(--r)) scale(.7); } 12% { opacity: 1; transform: rotate(var(--r)) scale(1); }
+    70% { opacity: .7; } 100% { opacity: 0; transform: rotate(var(--r)) scale(1.05); } }
+
+  /* 1. The board: a tray of clay tiles, one per scene, numbered in the order a day runs */
   .pick { min-height: 100svh; padding: 18px var(--gutter) 48px; }
-  .masthead { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-bottom: 12px; }
-  .wordmark { margin: 0; font-size: 15px; font-weight: 900; letter-spacing: .03em; text-transform: uppercase; font-variation-settings: "wdth" 125; }
-  .notice { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between;
-    border: 1px solid var(--ink); padding: 12px 14px; margin-top: 10px; font-size: 17px; }
-  .notice-actions { display: flex; gap: 8px; }
-  .board-head { display: flex; justify-content: space-between; margin: 26px 0 0; padding-bottom: 8px; color: var(--dim); }
-  .board { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
-  .board li { border-bottom: 1px solid var(--rule); }
-  .row { appearance: none; border: 0; background: none; width: 100%; text-align: left; position: relative; isolation: isolate;
-    display: grid; grid-template-columns: 3.2ch minmax(0, 1fr) auto; align-items: center; gap: 0 clamp(12px, 2vw, 28px);
-    padding: 8px 0 5px; transition: color .2s; }
-  .row::before { content: ""; position: absolute; inset: 0 calc(-1 * var(--gutter)); z-index: -1; background: var(--scene);
-    transform: scaleY(0); transform-origin: 50% 100%; transition: transform .32s var(--ease); }
-  .row:not(:disabled):hover, .row:focus-visible { color: var(--on-color); outline: none; }
-  .row:not(:disabled):hover::before, .row:focus-visible::before { transform: none; }
-  .num { align-self: start; padding-top: 1.1em; font: 500 13px/1 var(--mono); }
-  .name { display: block; overflow: hidden; white-space: nowrap; text-transform: uppercase;
-    font-size: clamp(40px, 7.6vw, 128px); font-weight: 800; line-height: .92;
-    font-variation-settings: "wdth" 62; transition: font-variation-settings .45s var(--ease); }
-  .name > span { display: inline-block; }
-  .row:not(:disabled):hover .name, .row:focus-visible .name { font-variation-settings: "wdth" 90; }
-  .side { display: grid; justify-items: end; gap: 8px; text-align: right; max-width: 26ch; }
-  .feel { font-size: clamp(15px, 1.35vw, 20px); line-height: 1.2; font-variation-settings: "wdth" 108; }
-  .curve { display: flex; align-items: flex-end; gap: 3px; height: 24px; }
-  .curve i { width: 5px; height: calc((var(--e) - 2) * 12.5%); background: currentColor; } /* energy 2 to 10 */
-  .meta { font-size: 11px; }
+  .masthead { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+  .wordmark { margin: 0; font: 700 26px/1 var(--display); text-shadow: 0 2px 0 rgb(255 255 255 / .7); }
+  .notice { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; margin-top: 16px;
+    padding: 14px 16px; border-radius: 26px 22px 24px 20px / 20px 26px 22px 24px; --c: var(--butter); --d: var(--butter-d); font: 700 16px/1.35 var(--ui); }
+  .notice-actions { display: flex; gap: 10px; }
+  .board-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 28px 0 16px; font: 700 clamp(24px, 4vw, 34px)/1.1 var(--display); }
+  .board-head .keys { font: 800 12px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
+  .board { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 22px 14px; }
+  @media (min-width: 900px) { .board { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 26px 18px; } }
+  .board li { display: grid; }
+  .tile { min-height: 168px; padding: 14px 16px 16px; display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 6px; justify-items: start; align-content: start; text-align: left;
+    border-radius: 30px 26px 28px 32px / 28px 32px 26px 30px; animation: pop-in .6s cubic-bezier(.3, 1.5, .5, 1) backwards; animation-delay: calc(var(--i) * 45ms); }
+  @keyframes pop-in { from { transform: translateY(20px) scale(.9); opacity: 0; } }
+  .tile .num { font: 800 12px/1 var(--ui); letter-spacing: .1em; color: var(--ink-soft); }
+  .tile .name { font: 700 clamp(24px, 6vw, 30px)/1 var(--display); }
+  .tile .feel { font: 700 13px/1.25 var(--ui); color: var(--ink-soft); }
+  .curve { display: flex; align-items: flex-end; gap: 3px; height: 24px; margin-top: 4px; }
+  .curve i { width: 6px; height: calc((var(--e) - 2) * 12.5%); border-radius: 3px 3px 1px 1px; background: rgb(60 30 50 / .4); } /* energy 2 to 10 */
+  .tile .meta { font: 800 11px/1.2 var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+  .taste { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; margin-top: 28px;
+    padding: 12px 12px 12px 18px; border-radius: 24px 20px 22px 26px / 22px 26px 20px 24px; --c: #fffaf5; --d: rgb(60 30 50 / .16); font: 700 14px/1.35 var(--ui); }
 
-  /* 2. Tuning the scene, in its colour */
+  /* 2. Tuning the scene: a slab of its clay */
   .tune { position: fixed; inset: 0; z-index: 2; overflow-y: auto; overscroll-behavior: contain;
-    background: var(--scene); color: var(--on-color);
+    background-color: var(--clay); background-image: var(--grain), radial-gradient(130% 60% at 25% 0%, rgb(255 255 255 / .45), rgb(255 255 255 / 0) 60%);
+    background-size: 5px 5px, 7px 7px, 100% 100%; background-position: 0 0, 3px 2px, 0 0;
     padding: 18px var(--gutter) calc(32px + env(safe-area-inset-bottom));
     display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr); gap: 12px clamp(24px, 4vw, 64px); align-content: start; }
-  .tune :focus-visible { outline-color: var(--on-color); }
   .tune-top { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
-  .back { appearance: none; background: none; border: 0; padding: 6px 0; font: 600 12px/1 var(--mono); letter-spacing: .07em; text-transform: uppercase; }
-  .tune h2 { margin: 14px 0 0; text-transform: uppercase; overflow-wrap: anywhere;
-    font-size: clamp(56px, 9.4vw, 164px); font-weight: 850; line-height: .84; font-variation-settings: "wdth" 70; }
-  .feel-big { margin-top: 14px; font-size: clamp(18px, 2vw, 26px); font-variation-settings: "wdth" 112; }
-  .opts { display: grid; gap: 20px; margin-top: 34px; }
+  .tune h2 { margin: 18px 0 0; overflow-wrap: anywhere; font: 700 clamp(52px, 9vw, 150px)/.92 var(--display);
+    text-shadow: 0 .03em 0 rgb(255 255 255 / .55), 0 .06em .05em rgb(60 30 50 / .22); }
+  .feel-big { margin-top: 14px; font: 700 clamp(18px, 2vw, 24px)/1.3 var(--ui); }
+  .opts { display: grid; gap: 22px; margin-top: 30px; }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-  legend { padding: 0 0 8px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { position: relative; display: inline-flex; gap: 8px; align-items: baseline; cursor: pointer; user-select: none;
-    border: 1.5px solid currentColor; padding: 9px 12px 8px; font: 600 13px/1 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+  legend { padding: 0 0 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 14px 10px; padding-bottom: 6px; }
+  .chip { padding: 0 14px; gap: 8px; border-radius: 22px 19px 21px 20px / 20px 22px 19px 21px; cursor: pointer; }
+  .chip::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: rgb(60 30 50 / .22); box-shadow: inset 1px 2px 3px rgb(0 0 0 / .22); }
+  .chip:has(input:checked) { transform: translateY(5px); box-shadow: var(--pressed), 0 2px 0 var(--d), 0 6px 10px rgb(60 30 50 / .16); }
+  .chip:has(input:checked)::before { background: var(--ink); box-shadow: 0 0 0 3px rgb(255 255 255 / .7); }
   .chip input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-  .chip small { font: 400 12px/1 var(--mono); }
-  .chip:has(input:checked) { background: var(--on-color); color: var(--scene); }
-  .chip:has(input:focus-visible) { outline: 2px solid var(--on-color); outline-offset: 3px; }
-  .go { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; margin-top: 34px; }
-  .start { appearance: none; border: 0; background: var(--on-color); color: var(--scene); min-width: min(100%, 380px);
-    display: flex; justify-content: space-between; align-items: baseline; gap: 32px; padding: 18px 24px 16px;
-    font-size: clamp(26px, 3vw, 40px); font-weight: 800; line-height: 1; text-transform: uppercase;
-    font-variation-settings: "wdth" 84; transition: font-variation-settings .3s var(--ease); }
-  .start:hover:not(:disabled) { font-variation-settings: "wdth" 112; }
-  .summary { font: 600 13px/1.3 var(--mono); letter-spacing: .07em; text-transform: uppercase; }
-  .tune-note { margin-top: 12px; font: 500 12px/1.4 var(--mono); }
-  .order-wrap { padding-top: 18px; }
-  .order-head { display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 2px solid var(--on-color); }
+  .chip:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 4px; }
+  .chip small { font: 700 11px/1 var(--ui); color: var(--ink-soft); }
+  .go { display: flex; flex-wrap: wrap; gap: 18px 22px; align-items: center; margin-top: 34px; }
+  .start { min-width: min(100%, 360px); min-height: 72px; justify-content: space-between; gap: 28px; padding: 0 26px;
+    font: 700 clamp(24px, 3vw, 32px)/1 var(--display); border-radius: 38px 34px 36px 32px / 34px 38px 32px 36px; }
+  .summary { font: 800 13px/1.35 var(--ui); letter-spacing: .06em; text-transform: uppercase; }
+  .tune-note, .learned { margin-top: 12px; font: 700 13px/1.4 var(--ui); color: var(--ink-soft); }
+  .order-wrap { align-self: start; padding: 14px 16px 6px; border-radius: 28px 24px 26px 30px / 26px 30px 24px 28px;
+    background: rgb(60 30 50 / .07); box-shadow: inset 4px 6px 12px rgb(60 20 40 / .16), inset -3px -3px 8px rgb(255 255 255 / .5); }
+  .order-head { display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 2px solid rgb(60 30 50 / .18); }
   .order { list-style: none; margin: 0; padding: 0; }
-  .order li { display: grid; grid-template-columns: 3ch minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 7px 0 6px;
-    border-bottom: 1px solid color-mix(in srgb, var(--on-color) 22%, transparent); }
-  .order .t { display: block; font-size: 17px; font-weight: 700; line-height: 1.15; font-variation-settings: "wdth" 88; }
-  .order .a { display: block; font: 400 12px/1.35 var(--mono); }
-  .order .tags { display: grid; justify-items: end; gap: 6px; font: 500 11px/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; }
-  .meter { width: 49px; height: 7px; background: linear-gradient(90deg, currentColor calc(var(--e) * 10%), color-mix(in srgb, currentColor 22%, transparent) 0);
+  .order li { display: grid; grid-template-columns: 3ch minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 0 7px; border-bottom: 1px solid rgb(60 30 50 / .12); }
+  .order .t { display: block; font: 600 17px/1.15 var(--display); }
+  .order .a { display: block; font: 700 12px/1.35 var(--ui); color: var(--ink-soft); }
+  .order .tags { display: grid; justify-items: end; gap: 6px; font: 800 11px/1 var(--ui); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft); }
+  .meter { width: 49px; height: 7px; border-radius: 4px; background: linear-gradient(90deg, var(--ink) calc(var(--e) * 10%), rgb(60 30 50 / .16) 0);
     -webkit-mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px); mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px); }
   @media (max-width: 860px) { .tune { grid-template-columns: 1fr; } }
 
-  /* 3. The show. The backdrop, shade and grain sit behind everything; nothing ever covers the screen. */
+  /* 3. The show: the song's clay on a pale table, with soft blobs behind. Nothing ever covers the video. */
   .show { position: fixed; inset: 0; z-index: 1; isolation: isolate; overflow: hidden; overscroll-behavior: contain;
-    display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; background: var(--bg); color: var(--ink);
-    padding: calc(14px + env(safe-area-inset-top)) var(--gutter) calc(20px + env(safe-area-inset-bottom)); }
+    display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; background: var(--table); color: var(--ink);
+    padding: calc(14px + env(safe-area-inset-top)) var(--gutter) calc(20px + env(safe-area-inset-bottom)); transition: background-color .8s ease; }
   body:not([data-view="show"]) .show { visibility: hidden; } /* not display: none, so the players still load */
   .show:focus { outline: none; }
-  .backdrop, .shade, .show::after { position: fixed; inset: 0; z-index: -1; pointer-events: none; } /* fixed: they stay put while a phone scrolls the show */
-  .backdrop { width: 100%; height: 100%; }
-  .shade { background: linear-gradient(90deg, rgb(11 11 12 / .62), rgb(11 11 12 / .2) 52%, rgb(11 11 12 / 0) 80%),
-    linear-gradient(0deg, rgb(11 11 12 / .7), rgb(11 11 12 / 0) 45%); }
-  .show::after { content: ""; opacity: .16; mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>"); }
-  .strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 20px; align-items: center;
-    padding-bottom: 10px; border-bottom: 1px solid rgb(242 238 230 / .28); }
-  .ticket { display: flex; align-items: center; gap: 10px; font-weight: 600; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--live); animation: beat var(--beat) ease-out infinite; }
-  @keyframes beat { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 60%, transparent); } to { box-shadow: 0 0 0 9px transparent; } }
-  .feel-strip { color: rgb(242 238 230 / .75); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .stamp { display: flex; gap: 18px; font-variant-numeric: tabular-nums; }
-  body.muted .stamp::before { content: "Muted"; color: var(--live); }
-  body.paused .stamp::before { content: "Paused"; color: var(--live); }
+  .blob { position: fixed; z-index: -1; pointer-events: none; border-radius: 42% 58% 61% 39% / 45% 41% 59% 55%;
+    background-image: var(--grain); background-size: 5px 5px, 7px 7px;
+    box-shadow: inset 18px 22px 30px rgb(255 255 255 / .5), inset -22px -26px 40px rgb(60 20 40 / .16);
+    animation: blob 13s ease-in-out infinite; transition: background-color 1.2s ease; }
+  .b1 { width: 46vmax; height: 42vmax; left: -14vmax; top: -12vmax; background-color: var(--b1); }
+  .b2 { width: 40vmax; height: 38vmax; right: -15vmax; top: 32vh; background-color: var(--b2); animation-duration: 16s; animation-direction: reverse; }
+  .b3 { width: 36vmax; height: 34vmax; left: 12vw; bottom: -20vmax; background-color: var(--b3); animation-duration: 14.5s; }
+  @keyframes blob { 0%, 100% { border-radius: 42% 58% 61% 39% / 45% 41% 59% 55%; transform: translate(0, 0) rotate(0deg); }
+    50% { border-radius: 58% 42% 38% 62% / 57% 61% 39% 43%; transform: translate(2vmax, -2.5vmax) rotate(14deg); } }
+  .strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 11px 18px;
+    border-radius: 26px 22px 24px 20px / 20px 26px 22px 24px; font: 800 12px/1 var(--ui); letter-spacing: .1em; text-transform: uppercase; }
+  .ticket { display: flex; align-items: center; gap: 10px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--coral); box-shadow: inset 1px 1px 2px rgb(255 255 255 / .6), 0 2px 0 var(--coral-d); animation: bulge var(--beat) ease-in-out infinite; }
+  .feel-strip { color: var(--ink-soft); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .stamp { display: flex; gap: 14px; font-variant-numeric: tabular-nums; }
+  body.muted .stamp::before { content: "Muted"; }
+  body.paused .stamp::before { content: "Paused"; }
   body.paused.muted .stamp::before { content: "Paused · Muted"; }
-  body.paused .dot { animation: none; opacity: .4; }
-  .toast { min-height: 1.5em; padding-top: 10px; color: var(--live); opacity: 0; transition: opacity .3s; }
-  .toast.on { opacity: 1; }
+  body.paused .dot, body.paused .beat-wrap { animation-play-state: paused; }
+  .toast { justify-self: start; margin-top: 12px; padding: 10px 16px; border-radius: 20px 18px 20px 6px; background: #fffaf5;
+    box-shadow: var(--raised), 0 4px 0 rgb(60 30 50 / .12), 0 10px 16px rgb(60 30 50 / .14); font: 800 14px/1.3 var(--ui);
+    opacity: 0; transform: translateY(-6px) scale(.96); transform-origin: 0 0; transition: opacity .25s ease, transform .4s cubic-bezier(.3, 1.6, .5, 1); }
+  .toast.on { opacity: 1; transform: none; }
   .stage { align-self: center; min-width: 0; padding: 1vh 0 2vh; }
-  .title { margin: 0; text-transform: uppercase; font-weight: 850; line-height: .86; font-variation-settings: "wdth" 70; }
-  .title .word { display: inline-block; white-space: nowrap; }
-  .title .ch { display: inline-block; }
-  .artist { margin-top: 18px; font-size: clamp(18px, 2.3vw, 34px); font-variation-settings: "wdth" 118; }
-  .why { margin-top: 12px; }
-  .find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 16px; }
-  .find-tag { padding: 7px 10px 6px; border: 1px solid var(--live); color: var(--live); }
-  .find .btn { background: rgb(11 11 12 / .4); border-color: rgb(242 238 230 / .6); }
-  .find .btn:hover { background: var(--ink); color: var(--bg); }
-  .learned { margin-top: 10px; font: 500 12px/1.4 var(--mono); }
-  .taste { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; margin-top: 18px; color: var(--dim); }
+  .title { margin: 0; font-family: var(--display); font-weight: 700; line-height: .92;
+    text-shadow: 0 .025em 0 rgb(255 255 255 / .6), 0 .05em .04em rgb(60 30 50 / .2); }
+  .title .word { display: inline-block; white-space: nowrap; transform-origin: 50% 100%;
+    animation: drop .72s cubic-bezier(.25, .9, .3, 1) backwards; animation-delay: calc(var(--w) * 80ms); }
+  @keyframes drop { 0% { transform: translateY(-.3em) scale(.96, 1.08); opacity: 0; } 50% { transform: translateY(.04em) scale(1.07, .88); opacity: 1; }
+    70% { transform: translateY(-.02em) scale(.98, 1.04); } 86% { transform: scale(1.01, .99); } 100% { transform: none; } }
+  .artist { margin-top: 14px; font: 700 clamp(18px, 2.3vw, 32px)/1.2 var(--ui); }
+  .why { margin-top: 10px; color: var(--ink-soft); }
+  .find { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 18px; padding: 10px 12px 10px 18px;
+    border-radius: 26px 22px 24px 20px / 20px 26px 22px 24px; --c: #fffaf5; --d: rgb(60 30 50 / .16); }
+  .find-tag { font: 800 12px/1.3 var(--ui); letter-spacing: .08em; text-transform: uppercase; }
   .deck { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px clamp(20px, 3vw, 44px); align-items: end; }
-  .next { display: flex; gap: 14px; align-items: baseline; margin-bottom: 14px; }
-  .next span { color: var(--live); }
-  .next b { font: 600 19px/1.2 var(--display); letter-spacing: 0; text-transform: none; font-variation-settings: "wdth" 100; }
-  .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px; margin-bottom: 16px; transition: opacity .4s; }
-  .group { display: grid; gap: 6px; }
-  .group-label { font-size: 11px; color: rgb(242 238 230 / .62); }
-  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
-  .controls .btn { background: rgb(11 11 12 / .4); border-color: rgb(242 238 230 / .6); }
-  .controls .btn:hover, .controls .btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .deck-main { min-width: 0; }
+  .next { display: flex; gap: 12px; align-items: baseline; margin-bottom: 16px; font: 800 12px/1.25 var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+  .next b { font: 600 19px/1.2 var(--display); letter-spacing: 0; text-transform: none; color: var(--ink); }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 26px; margin-bottom: 20px; transition: opacity .4s; }
+  .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .beat-wrap { display: inline-flex; animation: bulge var(--beat) ease-in-out infinite; }
+  @keyframes bulge { 0%, 100% { transform: none; } 10% { transform: scale(1.05, .95); } 26% { transform: scale(.98, 1.03); } 42% { transform: none; } }
+  #pause .i-play, #pause[aria-pressed="true"] .i-pause { display: none; }
+  #pause[aria-pressed="true"] .i-play { display: block; }
+  .meter-wrap { display: grid; justify-items: center; gap: 7px; }
+  .pellets { display: flex; align-items: center; gap: 4px; height: 18px; }
+  .pellets i { width: 12px; height: 15px; border-radius: 50% 50% 46% 54% / 55% 50% 50% 45%; background: rgb(60 30 50 / .16); box-shadow: inset 1px 2px 3px rgb(60 20 40 / .28);
+    transform: scale(.84); transition: transform .38s cubic-bezier(.3, 1.8, .4, 1), background-color .2s ease, box-shadow .2s ease; }
+  .pellets i.on { background: var(--butter); box-shadow: inset 1px 2px 2px rgb(255 255 255 / .65), inset -1px -2px 2px rgb(120 60 20 / .25), 0 2px 0 var(--butter-d); transform: translateY(-2px) scale(1.08); }
   body.idle .controls { opacity: 0; pointer-events: none; }
   body.idle .show { cursor: none; }
   .controls:focus-within { opacity: 1 !important; pointer-events: auto !important; }
-  .timeline-row { display: flex; gap: 18px; align-items: center; }
-  .timeline { flex: 1; display: flex; gap: 3px; height: 6px; list-style: none; margin: 0; padding: 0; }
-  .timeline li { flex: 1; position: relative; overflow: hidden; background: rgb(242 238 230 / .2); }
-  .timeline li.done { background: var(--ink); }
-  .timeline li.now { background: rgb(242 238 230 / .32); }
-  .timeline li.now i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--live); }
-  .left { min-width: 4.5ch; text-align: right; font-size: 22px; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
-  .screen { position: relative; width: 356px; height: 200px; overflow: hidden; background: #000;
-    outline: 1px solid color-mix(in srgb, var(--live) 70%, transparent); outline-offset: 5px; }
+  .timeline-row { display: flex; gap: 16px; align-items: center; }
+  .timeline { flex: 1; display: flex; gap: 4px; height: 12px; list-style: none; margin: 0; padding: 0; }
+  .timeline li { flex: 1; position: relative; overflow: hidden; border-radius: 6px; background: rgb(60 30 50 / .12); box-shadow: inset 1px 2px 3px rgb(60 20 40 / .2); }
+  .timeline li.done { background: var(--edge); box-shadow: inset 1px 1px 2px rgb(255 255 255 / .45); }
+  .timeline li.now i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 6px; background: var(--coral); box-shadow: inset 1px 1px 2px rgb(255 255 255 / .55); }
+  .left { min-width: 4.5ch; text-align: right; font: 600 24px/1 var(--display); font-variant-numeric: tabular-nums; }
+  .screen-frame { padding: 10px; border-radius: 26px 22px 24px 28px / 24px 28px 22px 26px; background-color: var(--screen);
+    background-image: radial-gradient(rgb(255 255 255 / .05) .7px, transparent .9px), radial-gradient(120% 80% at 25% 8%, rgb(255 255 255 / .14), rgb(255 255 255 / 0) 60%);
+    background-size: 5px 5px, 100% 100%;
+    box-shadow: inset 4px 5px 10px rgb(255 255 255 / .12), inset -6px -8px 14px rgb(0 0 0 / .35), 0 7px 0 var(--screen-edge), 0 16px 24px rgb(60 30 50 / .25); }
+  .screen { position: relative; width: 356px; height: 200px; overflow: hidden; background: #000; }
   .slot { position: absolute; inset: 0; }
   .slot.off { transform: translateX(calc(100% + 12px)); visibility: hidden; } /* the waiting player, out of the frame */
   .slot iframe { display: block; width: 100%; height: 100%; border: 0; }
@@ -191,20 +234,9 @@
     .strip { grid-template-columns: auto auto; justify-content: space-between; }
     .stage { padding: 4vh 0 3vh; }
     .deck { grid-template-columns: minmax(0, 1fr); }
-    .screen { order: -1; width: min(100%, 480px); height: auto; aspect-ratio: 16 / 9; min-height: 200px; }
-  }
-  @media (max-width: 720px) {
-    .row { grid-template-columns: 3ch minmax(0, 1fr); grid-template-areas: "num name" ". side"; row-gap: 6px; padding: 10px 0 12px; }
-    .num { grid-area: num; } .name { grid-area: name; }
-    .side { grid-area: side; grid-template-columns: minmax(0, 1fr) auto; justify-items: start; align-items: center; text-align: left; max-width: none; }
-    .side .meta { grid-column: 1 / -1; }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .name > span { animation: rise .7s var(--ease) both; animation-delay: calc(var(--i) * 55ms + 80ms); }
-    @keyframes rise { from { transform: translateY(105%); } }
-    .title .ch { animation: flap .62s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 24ms); transform-origin: 50% 70%; }
-    @keyframes flap { 0% { transform: perspective(500px) rotateX(-100deg); opacity: 0; } 40% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+    .screen-frame { order: -1; width: min(100%, 500px); }
+    .screen { width: 100%; height: auto; aspect-ratio: 16 / 9; min-height: 200px; }
+    .controls, .ctl { justify-content: center; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before { transition: none !important; animation: none !important; }
@@ -217,25 +249,25 @@
     <h1 class="wordmark">Party Room</h1>
     <p class="mono dim"><span id="count">Loading</span> · <time id="clock-a"></time></p>
   </header>
-  <div id="notice" class="notice" hidden>
+  <div id="notice" class="notice surface" hidden>
     <p id="notice-text"></p>
     <p class="notice-actions">
-      <button id="resume-go" class="btn btn-solid" type="button" hidden>Resume</button>
-      <button id="notice-drop" class="btn" type="button">OK</button>
+      <button id="resume-go" class="clay coral" type="button" hidden>Resume</button>
+      <button id="notice-drop" class="clay sky" type="button">OK</button>
     </p>
   </div>
-  <h2 class="board-head mono"><span>What's the scene?</span><span class="keys" aria-hidden="true">Press 1–9, 0</span></h2>
+  <h2 class="board-head"><span>What's the scene?</span><span class="keys" aria-hidden="true">Press 1–9, 0</span></h2>
   <ol id="board" class="board"></ol>
-  <div id="taste" class="taste mono" hidden>
+  <div id="taste" class="taste surface" hidden>
     <span id="taste-text"></span>
-    <button id="export" class="btn" type="button">Export what it learned</button>
+    <button id="export" class="clay mint" type="button">Export what it learned</button>
   </div>
 </main>
 
 <section id="tune" class="tune" aria-labelledby="tune-name" hidden>
-  <div class="tune-top mono">
-    <button id="back" class="back" type="button">← Scenes</button>
-    <span id="tune-n"></span>
+  <div class="tune-top">
+    <button id="back" class="clay butter" type="button">← Scenes</button>
+    <span id="tune-n" class="mono"></span>
   </div>
   <div>
     <h2 id="tune-name"></h2>
@@ -243,13 +275,16 @@
     <div class="opts">
       <fieldset><legend class="mono">Languages</legend><div id="languages" class="chips"></div></fieldset>
       <fieldset><legend class="mono">Each song plays</legend><div id="lengths" class="chips"></div></fieldset>
-      <fieldset><legend class="mono">Between songs</legend>
-        <div class="chips"><label class="chip"><input type="checkbox" id="fx" checked><span>Transition sound</span></label></div>
+      <fieldset><legend class="mono">Sounds</legend>
+        <div class="chips">
+          <label class="chip clay sky"><input type="checkbox" id="fx" checked><span>Transition sound</span></label>
+          <label class="chip clay sky"><input type="checkbox" id="clicks" checked><span>Button clicks</span></label>
+        </div>
       </fieldset>
       <fieldset><legend class="mono">New finds in the set</legend><div id="finds" class="chips"></div></fieldset>
     </div>
     <div class="go">
-      <button id="start" class="start" type="button" disabled><span id="start-label">Warming up</span><span aria-hidden="true">→</span></button>
+      <button id="start" class="start clay coral" type="button" disabled><span id="start-label">Warming up</span><span aria-hidden="true">→</span></button>
       <p id="summary" class="summary"></p>
     </div>
     <p id="tune-note" class="tune-note"></p>
@@ -262,63 +297,75 @@
 </section>
 
 <section id="show" class="show" aria-label="Now playing" tabindex="-1">
-  <canvas id="backdrop" class="backdrop" aria-hidden="true"></canvas>
-  <div class="shade" aria-hidden="true"></div>
-  <header class="strip mono">
+  <div class="blob b1" aria-hidden="true"></div>
+  <div class="blob b2" aria-hidden="true"></div>
+  <div class="blob b3" aria-hidden="true"></div>
+  <header class="strip surface">
     <p class="ticket"><span class="dot" aria-hidden="true"></span><span id="show-scene"></span></p>
     <p id="show-feel" class="feel-strip"></p>
     <p class="stamp"><span id="show-pos"></span><time id="clock-b"></time></p>
   </header>
-  <p id="toast" class="toast mono" role="status"></p>
+  <p id="toast" class="toast" role="status"></p>
   <div class="stage">
     <h2 id="title" class="title"></h2>
     <p id="artist" class="artist"></p>
     <p id="why" class="why mono"></p>
-    <div id="find" class="find mono" hidden>
+    <div id="find" class="find surface" hidden>
       <span id="find-tag" class="find-tag"></span>
-      <button id="keep-find" class="btn" type="button" aria-keyshortcuts="K">Keep it<kbd>K</kbd></button>
-      <button id="skip-find" class="btn" type="button" aria-keyshortcuts="X">Skip it<kbd>X</kbd></button>
+      <button id="keep-find" class="clay mint" type="button" aria-keyshortcuts="K">Keep it<kbd>K</kbd></button>
+      <button id="skip-find" class="clay coral" type="button" aria-keyshortcuts="X">Skip it<kbd>X</kbd></button>
     </div>
   </div>
   <div class="deck">
-    <div>
-      <p class="next mono"><span>Next</span><b id="next"></b></p>
+    <div class="deck-main">
+      <p class="next"><span>Next</span><b id="next"></b></p>
       <div class="controls">
-        <div class="group" role="group" aria-labelledby="g-play">
-          <p id="g-play" class="group-label mono">Play</p>
-          <p class="btns">
-            <button id="skip" class="btn" type="button" aria-keyshortcuts="N">Skip<kbd>N</kbd></button>
-            <button id="more" class="btn" type="button" aria-keyshortcuts="ArrowUp">Energy up<kbd>↑</kbd></button>
-            <button id="less" class="btn" type="button" aria-keyshortcuts="ArrowDown">Energy down<kbd>↓</kbd></button>
-            <button id="mute" class="btn" type="button" aria-keyshortcuts="M" aria-pressed="false">Mute<kbd>M</kbd></button>
-            <button id="whole" class="btn" type="button" aria-keyshortcuts="W" aria-pressed="false">Whole song<kbd>W</kbd></button>
-          </p>
+        <div class="ctl" role="group" aria-label="Play">
+          <button id="restart" class="clay lilac round" type="button" aria-label="Start this song again" title="Start this song again (R)" aria-keyshortcuts="R">
+            <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="6.5" width="2.4" height="11" rx="1.2" fill="currentColor"></rect><path d="M21 6.5 13.5 12 21 17.5Z M13 6.5 5.5 12 13 17.5Z" fill="currentColor"></path></svg>
+          </button>
+          <span class="beat-wrap"><button id="pause" class="clay coral round big" type="button" aria-label="Pause" aria-pressed="false" title="Pause (P)" aria-keyshortcuts="P">
+            <svg class="i-pause" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="2" fill="currentColor"></rect><rect x="13.8" y="5" width="4.2" height="14" rx="2" fill="currentColor"></rect></svg>
+            <svg class="i-play" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.8 19.5 12 7.5 19.2Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg>
+          </button></span>
+          <button id="skip" class="clay mint round" type="button" aria-label="Skip" title="Skip (N)" aria-keyshortcuts="N">
+            <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 10.5 12 3 17.5Z M11 6.5 18.5 12 11 17.5Z" fill="currentColor"></path><rect x="18.8" y="6.5" width="2.4" height="11" rx="1.2" fill="currentColor"></rect></svg>
+          </button>
         </div>
-        <div class="group" role="group" aria-labelledby="g-teach">
-          <p id="g-teach" class="group-label mono">Teach it</p>
-          <p class="btns">
-            <button id="mark" class="btn" type="button" aria-keyshortcuts="C">Mark drop<kbd>C</kbd></button>
-            <button id="mark-end" class="btn" type="button" aria-keyshortcuts="E">Mark end<kbd>E</kbd></button>
-            <button id="tap" class="btn" type="button" aria-keyshortcuts="T">Tap beat<kbd>T</kbd></button>
-          </p>
+        <div class="ctl" role="group" aria-label="Energy">
+          <button id="less" class="clay butter round small" type="button" aria-label="Energy down" title="Energy down (↓)" aria-keyshortcuts="ArrowDown">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"></path></svg>
+          </button>
+          <span class="meter-wrap"><span class="mono">Energy <b id="energy-n"></b></span><span id="pellets" class="pellets" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+          <button id="more" class="clay butter round small" type="button" aria-label="Energy up" title="Energy up (↑)" aria-keyshortcuts="ArrowUp">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"></path></svg>
+          </button>
         </div>
-        <div class="group" role="group" aria-labelledby="g-screen">
-          <p id="g-screen" class="group-label mono">Screen</p>
-          <p class="btns">
-            <button id="full" class="btn" type="button" aria-keyshortcuts="F" aria-pressed="false">Full screen<kbd>F</kbd></button>
-            <button id="share" class="btn" type="button">Copy link</button>
-            <button id="stop" class="btn" type="button" aria-keyshortcuts="Escape">Stop<kbd>Esc</kbd></button>
-          </p>
+        <div class="ctl" role="group" aria-label="Switches">
+          <button id="mute" class="clay sky" type="button" aria-pressed="false" aria-keyshortcuts="M"><i class="bead" aria-hidden="true"></i>Mute<kbd>M</kbd></button>
+          <button id="whole" class="clay lilac" type="button" aria-pressed="false" aria-keyshortcuts="W"><i class="bead" aria-hidden="true"></i>Whole song<kbd>W</kbd></button>
+        </div>
+        <div class="ctl" role="group" aria-label="Teach it">
+          <button id="mark" class="clay mint" type="button" aria-keyshortcuts="C">Mark drop<kbd>C</kbd></button>
+          <button id="mark-end" class="clay butter" type="button" aria-keyshortcuts="E">Mark end<kbd>E</kbd></button>
+          <button id="tap" class="clay coral" type="button" aria-keyshortcuts="T">Tap beat<kbd>T</kbd></button>
+        </div>
+        <div class="ctl" role="group" aria-label="Screen">
+          <button id="full" class="clay sky" type="button" aria-pressed="false" aria-keyshortcuts="F">Full screen<kbd>F</kbd></button>
+          <button id="share" class="clay mint" type="button">Copy link</button>
+          <button id="stop" class="clay coral" type="button" aria-keyshortcuts="Escape">Stop<kbd>Esc</kbd></button>
         </div>
       </div>
       <div class="timeline-row">
         <ol id="timeline" class="timeline" aria-hidden="true"></ol>
-        <p id="left" class="left mono"></p>
+        <p id="left" class="left"></p>
       </div>
     </div>
-    <div id="screen" class="screen">
-      <div id="slot-a" class="slot on"><div id="player-a"></div></div>
-      <div id="slot-b" class="slot off"><div id="player-b"></div></div>
+    <div class="screen-frame">
+      <div id="screen" class="screen">
+        <div id="slot-a" class="slot on"><div id="player-a"></div></div>
+        <div id="slot-b" class="slot off"><div id="player-b"></div></div>
+      </div>
     </div>
   </div>
   <p id="sr-now" class="sr" aria-live="polite"></p>
@@ -329,8 +376,8 @@
 import { DEFAULT_SCENE, FIND_GAPS, LANGUAGES, MAX_BOOST, SCENES, SONG_LENGTHS, STALL_SECONDS, TRANSITIONS, tempoOf } from "./rules.js";
 import { TRANSITION_WORDS, planSet, setNote, transitionFor } from "./planner.js";
 import { clipWindow, readShare, restoreParty, saveParty, shareHash } from "./party.js";
-import { bridge, muteFx, unlockFx } from "./fx.js";
-import { artColors, readable, shades, startBackdrop } from "./display.js";
+import { bridge, clickSounds, muteFx, popFx, squishFx, unlockFx } from "./fx.js";
+import { artColors, clayTones, shades } from "./display.js";
 import { learn, learnedNote } from "./taste.js";
 
 const $ = (id) => document.getElementById(id);
@@ -339,8 +386,15 @@ const TASTE_KEY = "partyRoom.taste";
 const SLOTS = ["slot-a", "slot-b"];
 const KEYS = Object.keys(SCENES); // in the order a day runs
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-const backdrop = startBackdrop($("backdrop"), still);
+// How a lump of clay springs back after a press: taller, then wider, then still.
+const WOBBLE = [
+  { transform: "translateY(5px) scale(1.12, .82)" },
+  { transform: "translateY(-3px) scale(.9, 1.12)", offset: 0.28 },
+  { transform: "translateY(1px) scale(1.05, .95)", offset: 0.48 },
+  { transform: "scale(.98, 1.03)", offset: 0.68 },
+  { transform: "scale(1.01, .99)", offset: 0.84 },
+  { transform: "none" },
+];
 
 let catalogue = [];
 let scene = DEFAULT_SCENE; // the scene being tuned or played
@@ -373,6 +427,7 @@ let keptNow = false; // you pressed Keep on the find that is playing
 let idleTimer = null;
 let toastTimer = null;
 let pauseTimer = null;
+let pressedAt = -1e9; // when a finger last pressed a clay control
 
 // Module scripts run late, so the API may already be loaded.
 if (window.YT?.loaded) createPlayers();
@@ -405,6 +460,9 @@ $("more").onclick = () => nudge(1);
 $("less").onclick = () => nudge(-1);
 $("mute").onclick = toggleMute;
 $("whole").onclick = wholeSong;
+$("restart").onclick = restartSong;
+$("pause").onclick = togglePause;
+$("clicks").onchange = () => clickSounds($("clicks").checked);
 $("stop").onclick = stop;
 $("share").onclick = copyLink;
 $("full").hidden = !document.fullscreenEnabled;
@@ -427,7 +485,7 @@ document.addEventListener("keydown", (e) => {
   } else if (view === "show" && at >= 0) {
     act = {
       n: () => skipSong(), k: keepFind, x: () => isNewFind(set[at]) && skipSong(), c: markDrop, e: markEnd, t: tapBeat,
-      m: toggleMute, w: wholeSong,
+      m: toggleMute, w: wholeSong, p: togglePause, r: restartSong,
       ArrowUp: () => nudge(1), ArrowDown: () => nudge(-1), f: () => document.fullscreenEnabled && toggleFull(), Escape: stop,
     }[key];
   }
@@ -435,6 +493,32 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     act();
   }
+});
+
+// Clay under a finger: a clay control squashes while pressed (the CSS), keeps a fingerprint for a moment, then
+// wobbles back with a squelch and a pop (fx.js); phones that allow it also give a short buzz.
+document.addEventListener("pointerdown", (e) => {
+  const clay = e.target.closest?.(".clay");
+  if (!clay || clay.disabled) return;
+  unlockFx(); // a press lets the page make sound
+  pressedAt = performance.now();
+  squishFx();
+  try {
+    navigator.vibrate?.(8);
+  } catch {
+    // no vibration here
+  }
+  if (!still) fingerprint(clay, e);
+});
+document.addEventListener("click", (e) => {
+  const clay = e.target.closest?.(".clay");
+  if (!clay || clay.disabled) return;
+  if (performance.now() - pressedAt > 600) { // pressed with a key, so nothing has squished yet
+    unlockFx();
+    squishFx();
+  }
+  popFx();
+  if (!still) clay.animate(WOBBLE, { duration: 620, easing: "cubic-bezier(.25, .9, .3, 1)" });
 });
 
 for (const type of ["pointermove", "pointerdown", "keydown"]) addEventListener(type, wake, { passive: true });
@@ -468,10 +552,12 @@ function onStateChange(e) {
   // has lasted a moment (a song can report a pause for an instant as it starts).
   clearTimeout(pauseTimer);
   document.body.classList.remove("paused");
+  if (e.data === YT.PlayerState.PLAYING) $("pause").setAttribute("aria-pressed", "false");
   if (e.data === YT.PlayerState.PAUSED) {
     pauseTimer = setTimeout(() => {
       document.body.classList.add("paused");
-      say("Paused. Click the video to carry on.");
+      $("pause").setAttribute("aria-pressed", "true");
+      say("Paused. Press play to carry on.");
     }, 700);
   }
   if (e.data === YT.PlayerState.ENDED) jump("blend");
@@ -501,7 +587,7 @@ function land(player, style, shape) {
   volume = from;
   player.setVolume(from);
   ramp(player, from, [[shape.bloom, 100]]);
-  if (style === "drop") backdrop.hit();
+  if (style === "drop") boing();
   renderQueue();
   renderSong(style);
 }
@@ -513,13 +599,12 @@ function renderBoard() {
   $("count").textContent = `${catalogue.length} songs · ${languages} languages`;
   $("board").replaceChildren(...KEYS.map((key, i) => {
     const s = SCENES[key];
-    const row = el("button", "row");
-    row.type = "button";
-    row.style.setProperty("--scene", s.color);
-    const name = el("span", "name");
-    const word = el("span", "", s.name);
-    word.style.setProperty("--i", i);
-    name.append(word);
+    const tile = el("button", "tile clay");
+    tile.type = "button";
+    const tones = clayTones(s.color);
+    tile.style.setProperty("--c", tones.clay);
+    tile.style.setProperty("--d", tones.edge);
+    tile.style.setProperty("--i", i);
     const curve = el("span", "curve"); // the scene's energy over its first twelve songs
     curve.setAttribute("aria-hidden", "true");
     for (let slot = 0; slot < 12; slot++) {
@@ -527,14 +612,13 @@ function renderBoard() {
       bar.style.setProperty("--e", s.target(slot));
       curve.append(bar);
     }
-    const side = el("span", "side");
     const fit = catalogue.filter((song) => !isNewFind(song) && (s.moods[song.mood] ?? 0) >= 2).length;
-    row.disabled = fit < 4; // a new scene whose songs are still being found
-    side.append(el("span", "feel", s.feel), curve, el("span", "meta mono", row.disabled ? "Songs on their way" : `${fit} of your songs fit`));
-    row.append(el("span", "num", pad(s.n)), name, side);
-    row.onclick = () => openTune(key, row);
+    tile.disabled = fit < 4; // a new scene whose songs are still being found
+    tile.append(el("span", "num", pad(s.n)), el("span", "name", s.name), el("span", "feel", s.feel), curve,
+      el("span", "meta", tile.disabled ? "Songs on their way" : `${fit} of your songs fit`));
+    tile.onclick = () => openTune(key, tile);
     const li = el("li");
-    li.append(row);
+    li.append(tile);
     return li;
   }));
   renderTaste();
@@ -600,15 +684,15 @@ function notice(text, resume = null) {
 function renderOptions() {
   for (const code of new Set(catalogue.map((s) => s.language))) {
     const n = catalogue.filter((s) => s.language === code).length;
-    $("languages").append(chip("checkbox", "language", code, LANGUAGES[code] ?? code, n));
+    $("languages").append(chip("checkbox", "language", code, LANGUAGES[code] ?? code, n, "mint"));
   }
-  $("lengths").append(...SONG_LENGTHS.map((n) => chip("radio", "length", n, n ? `${n} sec` : "Whole song")));
-  $("finds").append(...Object.keys(FIND_GAPS).map((key) => chip("radio", "finds", key, { off: "Off", some: "Some", more: "More" }[key])));
+  $("lengths").append(...SONG_LENGTHS.map((n) => chip("radio", "length", n, n ? `${n} sec` : "Whole song", null, "butter")));
+  $("finds").append(...Object.keys(FIND_GAPS).map((key) => chip("radio", "finds", key, { off: "Off", some: "Some", more: "More" }[key], null, "lilac")));
   document.querySelector("input[name=finds][value=some]").checked = true;
 }
 
-function chip(type, name, value, text, count = null) {
-  const label = el("label", "chip");
+function chip(type, name, value, text, count = null, color = "butter") {
+  const label = el("label", `chip clay ${color}`);
   label.append(Object.assign(document.createElement("input"), { type, name, value, checked: type === "checkbox" }), el("span", "", text));
   if (count !== null) label.append(el("small", "", count));
   return label;
@@ -693,8 +777,7 @@ function startAt(index) {
   at = index;
   front = 0;
   waitingForView = false;
-  backdrop.setColors(shades(SCENES[scene].color), true); // opens in the scene's colour, then the artwork takes over
-  setLive(SCENES[scene].color);
+  setClay(SCENES[scene].color); // opens in the scene's clay, then the artwork's takes over
   showView("show");
   layout();
   showPlayer();
@@ -1047,6 +1130,35 @@ function wholeSong() {
   renderControls();
 }
 
+// Pause holds the song where it is (YouTube's own pause); press again to carry on.
+function togglePause() {
+  if (at < 0 || leaving || landing || waitingForView) return;
+  const player = players[front];
+  const pausing = player.getPlayerState?.() !== YT.PlayerState.PAUSED;
+  $("pause").setAttribute("aria-pressed", String(pausing));
+  if (pausing) player.pauseVideo();
+  else player.playVideo();
+}
+
+// Back to the start of this song's part: its drop, or 0:00 for a whole song.
+function restartSong() {
+  if (at < 0 || leaving || landing) return;
+  players[front].seekTo(current.startSeconds, true);
+  say(`From the top of "${set[at].title}" again.`);
+}
+
+// Where a finger pressed, the clay keeps its print for a couple of seconds. It lives inside the control, so it
+// squashes and wobbles with it, and it never sits on the video.
+function fingerprint(clay, e) {
+  const r = clay.getBoundingClientRect();
+  const print = el("span", "print");
+  print.style.left = `${e.clientX - r.left}px`;
+  print.style.top = `${e.clientY - r.top}px`;
+  print.style.setProperty("--r", `${Math.round(Math.random() * 60 - 30)}deg`);
+  clay.append(print);
+  setTimeout(() => print.remove(), 3300);
+}
+
 // Stop keeps the party saved, so the board offers to pick it up again.
 function stop() {
   if (at < 0) return;
@@ -1067,6 +1179,7 @@ function leaveShow() {
   stopTransition();
   at = -1;
   waitingForView = false;
+  $("pause").setAttribute("aria-pressed", "false");
   if (document.fullscreenElement) document.exitFullscreen();
   document.title = "Party Room";
   showView("pick");
@@ -1094,8 +1207,10 @@ async function copyLink() {
 function renderSong(style = null) {
   const song = set[at];
   keptNow = false;
-  flapTitle(song.title);
+  dropTitle(song.title);
   $("artist").textContent = song.artist;
+  $("energy-n").textContent = song.energy;
+  [...$("pellets").children].forEach((pellet, i) => pellet.classList.toggle("on", i < song.energy));
   // The planner said how this song would come in; a skip or an energy change can bring it in another way.
   const planned = at > 0 && TRANSITION_WORDS[transitionFor(set[at - 1], song)];
   const why = style && planned ? song.why?.replace(planned, TRANSITION_WORDS[style]) : song.why;
@@ -1138,21 +1253,16 @@ function renderQueue() {
   }));
 }
 
-// The title flips in letter by letter, like a departure board.
-function flapTitle(text) {
+// The title drops in word by word, each landing with a squish like soft clay.
+function dropTitle(text) {
   const title = $("title");
   title.setAttribute("aria-label", text);
   title.replaceChildren();
-  let i = 0;
   text.split(/\s+/).forEach((word, n) => {
     if (n) title.append(" ");
-    const w = el("span", "word");
+    const w = el("span", "word", word);
     w.setAttribute("aria-hidden", "true");
-    for (const { segment } of graphemes.segment(word)) {
-      const ch = el("span", "ch", segment);
-      ch.style.setProperty("--i", i++);
-      w.append(ch);
-    }
+    w.style.setProperty("--w", n);
     title.append(w);
   });
   fitTitle();
@@ -1172,17 +1282,29 @@ function fitTitle() {
 
 async function paint(song) {
   const bpm = song.bpm ?? 70 + song.energy * 7; // no tapped tempo: faster for higher energy
-  backdrop.setTempo(bpm, song.energy);
   document.documentElement.style.setProperty("--beat", `${(60 / bpm).toFixed(3)}s`);
   const art = await artColors(song.id);
   if (set[at]?.id !== song.id) return; // the set moved on while the artwork loaded
-  const palette = art.length ? [...art, ...shades(art[0])].slice(0, 3) : shades(SCENES[scene].color);
-  backdrop.setColors(palette);
-  setLive(palette[0]);
+  setClay(art[0] ?? SCENES[scene].color, art.length ? [...art, ...shades(art[0])].slice(0, 3) : undefined);
 }
 
-function setLive(hex) {
-  document.documentElement.style.setProperty("--live", readable(hex));
+// The page takes on a colour as clay: the clay itself, its edge, the table, and the blobs behind the show.
+function setClay(hex, palette = shades(hex)) {
+  const root = document.documentElement.style;
+  const tones = clayTones(hex);
+  root.setProperty("--clay", tones.clay);
+  root.setProperty("--edge", tones.edge);
+  root.setProperty("--table", tones.table);
+  palette.forEach((c, i) => root.setProperty(`--b${i + 1}`, clayTones(c).clay));
+  document.querySelector("meta[name=theme-color]").content = tones.table;
+}
+
+// On a drop, the clay behind the show bounces.
+function boing() {
+  if (still) return;
+  for (const blob of document.querySelectorAll(".blob")) {
+    blob.animate([{ scale: "1" }, { scale: "1.12" }, { scale: ".96" }, { scale: "1" }], { duration: 700, easing: "ease-out" });
+  }
 }
 
 function showTime(t, start, end, left) {
@@ -1216,14 +1338,13 @@ function showView(name) {
   document.body.classList.remove("idle", "paused");
   $("pick").inert = name !== "pick";
   $("tune").hidden = name !== "tune";
-  backdrop.run(name === "show");
   if (name === "show") wake();
   if (name === "pick") renderTaste();
 }
 
 function useScene(key) {
   scene = key;
-  document.documentElement.style.setProperty("--scene", SCENES[key].color);
+  setClay(SCENES[key].color);
 }
 
 function layout() {

@@ -6,11 +6,13 @@
 //           snare roll that doubles in speed, the riser climbing with it,
 //   breath  half a beat of silence,
 //   drop    the next song comes in on the downbeat, landing on a kick, a sub sliding down and a crash.
-// It is all drums and noise, with no pitch, so it never clashes with a song's key.
+// It is all drums and noise, with no pitch, so it never clashes with a song's key. The clay controls make their
+// own small sounds here too: a squish as a finger presses in, a pop as the clay springs back.
 let ctx = null;
 let noise = null;
 let master = null; // every transition sound goes through this, so Mute can silence them all
 let muted = false;
+let clicks = true; // the controls' squish and pop; the setup screen can switch them off
 
 // Call from a click: browsers only let a page make sound after the user has interacted with it.
 export function unlockFx() {
@@ -29,6 +31,47 @@ export function unlockFx() {
 export function muteFx(on) {
   muted = on;
   if (master) master.gain.value = on ? 0 : 1;
+}
+
+export function clickSounds(on) {
+  clicks = on;
+}
+
+// A finger pressing into clay: a soft low thump and a short squelch.
+export function squishFx() {
+  if (!ctx || !clicks) return;
+  const t = ctx.currentTime;
+  const thump = new OscillatorNode(ctx, { type: "sine" });
+  thump.frequency.setValueAtTime(150, t);
+  thump.frequency.exponentialRampToValueAtTime(55, t + 0.09);
+  blip(thump, 0.45, t, 0.12);
+  const squelch = new AudioBufferSourceNode(ctx, { buffer: noiseBuffer() });
+  const filter = new BiquadFilterNode(ctx, { type: "bandpass", Q: 2.5 });
+  filter.frequency.setValueAtTime(280, t);
+  filter.frequency.exponentialRampToValueAtTime(1100, t + 0.07);
+  squelch.connect(filter);
+  blip(squelch, 0.22, t, 0.09, filter);
+}
+
+// The clay springing back: a small upward pop.
+export function popFx() {
+  if (!ctx || !clicks) return;
+  const t = ctx.currentTime;
+  const pop = new OscillatorNode(ctx, { type: "sine" });
+  pop.frequency.setValueAtTime(260, t);
+  pop.frequency.exponentialRampToValueAtTime(480, t + 0.05);
+  blip(pop, 0.14, t, 0.07);
+}
+
+// Plays `source` (heard through `node`) with a fast rise to `level` and a fall over `seconds`.
+function blip(source, level, at, seconds, node = source) {
+  const gain = new GainNode(ctx, { gain: 0.0001 });
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(level, at + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds);
+  node.connect(gain).connect(master);
+  source.start(at);
+  source.stop(at + seconds + 0.02);
 }
 
 // The sound under each kind of strip: noise through a filter that sweeps while the song fades, its level at
