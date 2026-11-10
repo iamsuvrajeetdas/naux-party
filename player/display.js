@@ -1,5 +1,5 @@
 // The page's colours. They come from each song's YouTube thumbnail, which is only read for its colours and never
-// shown, and are turned into modelling-clay tones.
+// shown, and are turned into dark, sandy clay tones.
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 export const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -63,15 +63,15 @@ export function shades(hex) {
   return [0, 32, -32].map((d) => rgbToHex(fromHsl([(h + d + 360) % 360, s, l])));
 }
 
-// Modelling-clay tones of a colour: the clay itself (dark text reads on it), its darker edge, and the pale table
-// it sits on. The hue stays; the saturation is kept soft.
+// Dark, sandy clay tones of a colour, like tea-coloured clay: the clay itself (light text reads on it), its darker
+// edge, and the near-black table it sits on. The hue stays; the saturation is kept low, like earth.
 export function clayTones(hex) {
   const [h, s] = toHsl(hexToRgb(hex));
-  const soft = clamp(s, 0.4, 0.7);
+  const earthy = clamp(s, 0.2, 0.42);
   return {
-    clay: rgbToHex(fromHsl([h, soft, 0.8])),
-    edge: rgbToHex(fromHsl([h, soft * 0.8, 0.64])),
-    table: rgbToHex(fromHsl([h, soft * 0.7, 0.93])),
+    clay: rgbToHex(fromHsl([h, earthy, 0.3])),
+    edge: rgbToHex(fromHsl([h, earthy * 0.9, 0.19])),
+    table: rgbToHex(fromHsl([h, earthy * 0.55, 0.1])),
   };
 }
 

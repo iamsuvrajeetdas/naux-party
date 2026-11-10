@@ -16,15 +16,15 @@ test("paletteFrom finds an image's main colours, most present first, and none in
   assert.deepEqual(face.map(hue), [hue(face[0]), 233]); // the second brown is too close to the first, so the blue comes next
 });
 
-test("clayTones turns any colour into clay that dark text reads on, with a darker edge and a pale table", () => {
-  const ink = luminance(hexToRgb("#3a2a3f"));
-  const contrast = (l) => (l + 0.05) / (ink + 0.05);
+test("clayTones turns any colour into dark sandy clay that light text reads on, over a darker edge and table", () => {
+  const ink = luminance(hexToRgb("#f3e7d7"));
+  const contrast = (l) => (ink + 0.05) / (l + 0.05);
   for (const hex of ["#1a237e", "#ffd400", "#e8553d", "#0d4a60", "#7a1fa2", "#2e7d32"]) {
     const { clay, edge, table } = clayTones(hex);
     const [c, e, t] = [clay, edge, table].map((x) => luminance(hexToRgb(x)));
-    assert.ok(e < c && c < t, `${hex}: edge, clay and table get lighter in that order`);
-    assert.ok(contrast(c) >= 4.5, `${hex}: the page's dark text on its clay`);
-    assert.ok(Math.abs(hue(clay) - hue(hex)) <= 2, `${hex}: keeps its hue`);
+    assert.ok(t < e && e < c, `${hex}: table, edge and clay get lighter in that order`);
+    assert.ok(contrast(c) >= 4.5, `${hex}: the page's light text on its clay`);
+    assert.ok(Math.abs(hue(clay) - hue(hex)) <= 4, `${hex}: keeps its hue`);
   }
 });
 

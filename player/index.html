@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6ece4">
+<meta name="theme-color" content="#1d1815">
 <title>Party Room</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap">
 <!--
   The Party room as a static page, in three steps: pick a scene of your day, tune it (languages, how long each
-  song plays), then the show, which plays the set like a DJ, all in modelling clay. The brain (planner.js) picks
+  song plays), then the show, which plays the set like a DJ, all in dark sandy clay. The brain (planner.js) picks
   each song by scene, energy, mood and tempo, and the next song waits, loaded, in a second player. Serve this
   folder over http (YouTube needs a Referer, so file:// won't work):
     python3 -m http.server 8791 -d player   then open http://localhost:8791
@@ -21,22 +21,27 @@
   play out, and drops you mark teach it what you like in each scene (taste.js, stored in this browser).
 -->
 <style>
-  /* Clay: the whole page is modelling clay. Surfaces have a fine grain and soft light from the top left; a control
-     is a raised lump that squashes under a finger, keeps a fingerprint for a moment and wobbles back (the script
-     does the print, the wobble and the sounds). The colours come from the scene, then from each song's artwork,
-     turned into clay tones (display.js clayTones). */
+  /* Sand clay: the whole page is dark, sandy modelling clay, like tea-coloured clay pressed in a mould. Surfaces
+     have a coarse sandy grain and soft light from the top left; a control is a raised lump of lighter sand clay
+     that squashes under a finger, keeps a fingerprint for a moment and wobbles back (the script does the print,
+     the wobble and the sounds). The colours come from the scene, then from each song's artwork, turned into dark
+     earthy clay (display.js clayTones). */
   :root {
-    color-scheme: light;
-    --ink: #3a2a3f; --ink-soft: rgb(58 42 63 / .74);
-    --table: #f6ece4; --clay: #f2c3b2; --edge: #cf8f78; /* replaced by the scene's, then the song's */
-    --b1: #f2c3b2; --b2: #86dcb8; --b3: #bba6ff; /* the clay blobs behind the show */
-    --screen: #3b3347; --screen-edge: #2a2333;
-    --coral: #ff8f7e; --coral-d: #d6604d; --mint: #86dcb8; --mint-d: #4cab84; --butter: #ffd772; --butter-d: #d6a535;
-    --lilac: #bba6ff; --lilac-d: #8770d4; --sky: #86c9ff; --sky-d: #4c94d4;
-    --grain: radial-gradient(rgb(60 30 50 / .07) .7px, transparent .9px), radial-gradient(rgb(255 255 255 / .22) .7px, transparent .9px);
-    --lit: radial-gradient(120% 90% at 30% 18%, rgb(255 255 255 / .6), rgb(255 255 255 / 0) 55%);
-    --raised: inset 5px 6px 10px rgb(255 255 255 / .55), inset -6px -8px 14px rgb(60 20 40 / .22);
-    --pressed: inset 7px 9px 16px rgb(60 20 40 / .3), inset -3px -3px 8px rgb(255 255 255 / .4);
+    color-scheme: dark;
+    --ink: #f3e7d7; --ink-soft: rgb(243 231 215 / .72); --ink-dark: #1c1512; /* light text on dark clay, dark text on sand */
+    --table: #1d1815; --clay: #4a3a30; --edge: #2c221c; /* replaced by the scene's, then the song's */
+    --b1: #4a3a30; --b2: #34402f; --b3: #3f3448; /* the clay blobs behind the show */
+    --screen: #15110f; --screen-edge: #0a0807;
+    --terra: #c8774f; --terra-d: #8a4a2f; --sage: #8fa982; --sage-d: #5a704f; --sand: #d9bb8c; --sand-d: #9b7c50;
+    --heather: #a996b8; --heather-d: #6e5d80; --slate: #8ea8bb; --slate-d: #587187;
+    --grain: radial-gradient(rgb(0 0 0 / .3) .6px, transparent .9px), radial-gradient(rgb(255 236 210 / .16) .7px, transparent 1px),
+      radial-gradient(rgb(0 0 0 / .22) 1.1px, transparent 1.4px);
+    --grain-size: 3px 3px, 5px 5px, 11px 11px;
+    --grain-at: 0 0, 1px 2px, 4px 7px;
+    --lit: radial-gradient(120% 90% at 30% 18%, rgb(255 240 220 / .3), rgb(255 240 220 / 0) 55%);
+    --raised: inset 5px 6px 10px rgb(255 240 220 / .26), inset -6px -8px 14px rgb(0 0 0 / .34);
+    --pressed: inset 7px 9px 16px rgb(0 0 0 / .45), inset -3px -3px 8px rgb(255 240 220 / .14);
+    --drop: 0 16px 24px rgb(0 0 0 / .45);
     --beat: .6s;
     --sq: 1; /* how far the clay gives under a finger */
     --display: "Fredoka", "Nunito", "Arial Rounded MT Bold", system-ui, sans-serif;
@@ -45,8 +50,9 @@
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html, body { margin: 0; background: var(--table); color: var(--ink); }
-  body { font: 600 16px/1.4 var(--ui); -webkit-font-smoothing: antialiased; transition: background-color .8s ease; }
+  html, body { margin: 0; background-color: var(--table); color: var(--ink); }
+  body { font: 600 16px/1.4 var(--ui); -webkit-font-smoothing: antialiased; transition: background-color .8s ease;
+    background-image: var(--grain); background-size: var(--grain-size); background-position: var(--grain-at); }
   body[data-view="tune"], body[data-view="show"] { overflow: hidden; }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
@@ -61,33 +67,33 @@
 
   /* Clay surfaces and controls */
   .surface, .clay { background-color: var(--c, var(--clay)); background-image: var(--grain), var(--lit);
-    background-size: 5px 5px, 7px 7px, 100% 100%; background-position: 0 0, 3px 2px, 0 0; }
-  .surface { box-shadow: var(--raised), 0 6px 0 var(--d, var(--edge)), 0 14px 22px rgb(60 30 50 / .18); }
-  .clay { --c: var(--butter); --d: var(--butter-d);
+    background-size: var(--grain-size), 100% 100%; background-position: var(--grain-at), 0 0; }
+  .surface { box-shadow: var(--raised), 0 6px 0 var(--d, var(--edge)), var(--drop); }
+  .clay { --c: var(--sand); --d: var(--sand-d);
     appearance: none; border: 0; margin: 0; position: relative; overflow: hidden;
     display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px;
-    font: 800 13px/1 var(--ui); letter-spacing: .03em; color: var(--ink);
+    font: 800 13px/1 var(--ui); letter-spacing: .03em; color: var(--ink-dark);
     border-radius: 24px 21px 23px 22px / 22px 24px 21px 23px;
-    box-shadow: var(--raised), 0 7px 0 var(--d), 0 16px 22px rgb(60 30 50 / .22);
+    box-shadow: var(--raised), 0 7px 0 var(--d), var(--drop);
     transition: transform .11s cubic-bezier(.3, .7, .4, 1), box-shadow .11s ease;
     -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-  .clay[aria-pressed="true"] { transform: translateY(5px); box-shadow: var(--pressed), 0 2px 0 var(--d), 0 6px 10px rgb(60 30 50 / .18); }
+  .clay[aria-pressed="true"] { transform: translateY(5px); box-shadow: var(--pressed), 0 2px 0 var(--d), 0 6px 10px rgb(0 0 0 / .35); }
   .clay:active:not(:disabled) { transform: translateY(calc(6px * var(--sq))) scale(calc(1 + .1 * var(--sq)), calc(1 - .16 * var(--sq)));
-    box-shadow: var(--pressed), 0 1px 0 var(--d), 0 5px 9px rgb(60 30 50 / .18); }
-  .clay:disabled { opacity: .55; box-shadow: var(--raised), 0 3px 0 var(--d); }
-  .coral { --c: var(--coral); --d: var(--coral-d); }
-  .mint { --c: var(--mint); --d: var(--mint-d); }
-  .butter { --c: var(--butter); --d: var(--butter-d); }
-  .lilac { --c: var(--lilac); --d: var(--lilac-d); }
-  .sky { --c: var(--sky); --d: var(--sky-d); }
+    box-shadow: var(--pressed), 0 1px 0 var(--d), 0 5px 9px rgb(0 0 0 / .35); }
+  .clay:disabled { opacity: .5; box-shadow: var(--raised), 0 3px 0 var(--d); }
+  .terra { --c: var(--terra); --d: var(--terra-d); }
+  .sage { --c: var(--sage); --d: var(--sage-d); }
+  .sand { --c: var(--sand); --d: var(--sand-d); }
+  .heather { --c: var(--heather); --d: var(--heather-d); }
+  .slate { --c: var(--slate); --d: var(--slate-d); }
   .round { padding: 0; width: 64px; height: 62px; border-radius: 50% 46% 52% 48% / 48% 52% 46% 54%; }
   .round.big { width: 84px; height: 82px; border-radius: 48% 52% 50% 50% / 52% 48% 53% 47%; }
   .round.small { width: 50px; height: 48px; }
-  .bead { display: block; width: 12px; height: 12px; border-radius: 50%; background: rgb(60 30 50 / .28); box-shadow: inset 1px 2px 3px rgb(0 0 0 / .25); transition: background-color .2s, box-shadow .2s; }
-  [aria-pressed="true"] > .bead { background: #ff6a3d; box-shadow: 0 0 10px #ff6a3d; }
+  .bead { display: block; width: 12px; height: 12px; border-radius: 50%; background: rgb(0 0 0 / .32); box-shadow: inset 1px 2px 3px rgb(0 0 0 / .35); transition: background-color .2s, box-shadow .2s; }
+  [aria-pressed="true"] > .bead { background: #ff7a3d; box-shadow: 0 0 10px #ff7a3d; }
   .print { position: absolute; width: 32px; height: 40px; margin: -20px 0 0 -16px; border-radius: 50%; pointer-events: none;
-    background: repeating-radial-gradient(ellipse at 50% 58%, rgb(50 20 40 / .32) 0 1.1px, transparent 1.4px 3px);
-    box-shadow: inset 0 3px 7px rgb(50 20 40 / .3), inset 0 -2px 4px rgb(255 255 255 / .5);
+    background: repeating-radial-gradient(ellipse at 50% 58%, rgb(30 15 10 / .38) 0 1.1px, transparent 1.4px 3px);
+    box-shadow: inset 0 3px 7px rgb(0 0 0 / .38), inset 0 -2px 4px rgb(255 240 220 / .35);
     -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent); mask-image: radial-gradient(closest-side, #000 62%, transparent);
     animation: print 3.2s ease-out forwards; }
   @keyframes print { 0% { opacity: 0; transform: rotate(var(--r)) scale(.7); } 12% { opacity: 1; transform: rotate(var(--r)) scale(1); }
@@ -96,74 +102,75 @@
   /* 1. The board: a tray of clay tiles, one per scene, numbered in the order a day runs */
   .pick { min-height: 100svh; padding: 18px var(--gutter) 48px; }
   .masthead { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
-  .wordmark { margin: 0; font: 700 26px/1 var(--display); text-shadow: 0 2px 0 rgb(255 255 255 / .7); }
+  .wordmark { margin: 0; font: 700 26px/1 var(--display); text-shadow: 0 2px 0 rgb(0 0 0 / .5); }
   .notice { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; margin-top: 16px;
-    padding: 14px 16px; border-radius: 26px 22px 24px 20px / 20px 26px 22px 24px; --c: var(--butter); --d: var(--butter-d); font: 700 16px/1.35 var(--ui); }
+    padding: 14px 16px; border-radius: 26px 22px 24px 20px / 20px 26px 22px 24px; --c: var(--sand); --d: var(--sand-d); color: var(--ink-dark); font: 700 16px/1.35 var(--ui); }
   .notice-actions { display: flex; gap: 10px; }
   .board-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 28px 0 16px; font: 700 clamp(24px, 4vw, 34px)/1.1 var(--display); }
   .board-head .keys { font: 800 12px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
   .board { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 22px 14px; }
   @media (min-width: 900px) { .board { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 26px 18px; } }
   .board li { display: grid; }
-  .tile { min-height: 168px; padding: 14px 16px 16px; display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 6px; justify-items: start; align-content: start; text-align: left;
+  .tile { min-height: 168px; padding: 14px 16px 16px; display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 6px; justify-items: start; align-content: start; text-align: left; color: var(--ink);
     border-radius: 30px 26px 28px 32px / 28px 32px 26px 30px; animation: pop-in .6s cubic-bezier(.3, 1.5, .5, 1) backwards; animation-delay: calc(var(--i) * 45ms); }
   @keyframes pop-in { from { transform: translateY(20px) scale(.9); opacity: 0; } }
   .tile .num { font: 800 12px/1 var(--ui); letter-spacing: .1em; color: var(--ink-soft); }
-  .tile .name { font: 700 clamp(24px, 6vw, 30px)/1 var(--display); }
+  .tile .name { font: 700 clamp(24px, 6vw, 30px)/1 var(--display); text-shadow: 0 2px 0 rgb(0 0 0 / .35); }
   .tile .feel { font: 700 13px/1.25 var(--ui); color: var(--ink-soft); }
   .curve { display: flex; align-items: flex-end; gap: 3px; height: 24px; margin-top: 4px; }
-  .curve i { width: 6px; height: calc((var(--e) - 2) * 12.5%); border-radius: 3px 3px 1px 1px; background: rgb(60 30 50 / .4); } /* energy 2 to 10 */
+  .curve i { width: 6px; height: calc((var(--e) - 2) * 12.5%); border-radius: 3px 3px 1px 1px; background: rgb(255 240 220 / .5); } /* energy 2 to 10 */
   .tile .meta { font: 800 11px/1.2 var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
   .taste { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; margin-top: 28px;
-    padding: 12px 12px 12px 18px; border-radius: 24px 20px 22px 26px / 22px 26px 20px 24px; --c: #fffaf5; --d: rgb(60 30 50 / .16); font: 700 14px/1.35 var(--ui); }
+    padding: 12px 12px 12px 18px; border-radius: 24px 20px 22px 26px / 22px 26px 20px 24px; font: 700 14px/1.35 var(--ui); }
 
   /* 2. Tuning the scene: a slab of its clay */
-  .tune { position: fixed; inset: 0; z-index: 2; overflow-y: auto; overscroll-behavior: contain;
-    background-color: var(--clay); background-image: var(--grain), radial-gradient(130% 60% at 25% 0%, rgb(255 255 255 / .45), rgb(255 255 255 / 0) 60%);
-    background-size: 5px 5px, 7px 7px, 100% 100%; background-position: 0 0, 3px 2px, 0 0;
+  .tune { position: fixed; inset: 0; z-index: 2; overflow-y: auto; overscroll-behavior: contain; color: var(--ink);
+    background-color: var(--clay); background-image: var(--grain), radial-gradient(130% 60% at 25% 0%, rgb(255 240 220 / .14), rgb(255 240 220 / 0) 60%);
+    background-size: var(--grain-size), 100% 100%; background-position: var(--grain-at), 0 0;
     padding: 18px var(--gutter) calc(32px + env(safe-area-inset-bottom));
     display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr); gap: 12px clamp(24px, 4vw, 64px); align-content: start; }
   .tune-top { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
   .tune h2 { margin: 18px 0 0; overflow-wrap: anywhere; font: 700 clamp(52px, 9vw, 150px)/.92 var(--display);
-    text-shadow: 0 .03em 0 rgb(255 255 255 / .55), 0 .06em .05em rgb(60 30 50 / .22); }
+    text-shadow: 0 .03em 0 #b7a184, 0 .06em .06em rgb(0 0 0 / .5); }
   .feel-big { margin-top: 14px; font: 700 clamp(18px, 2vw, 24px)/1.3 var(--ui); }
   .opts { display: grid; gap: 22px; margin-top: 30px; }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   legend { padding: 0 0 10px; }
   .chips { display: flex; flex-wrap: wrap; gap: 14px 10px; padding-bottom: 6px; }
   .chip { padding: 0 14px; gap: 8px; border-radius: 22px 19px 21px 20px / 20px 22px 19px 21px; cursor: pointer; }
-  .chip::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: rgb(60 30 50 / .22); box-shadow: inset 1px 2px 3px rgb(0 0 0 / .22); }
-  .chip:has(input:checked) { transform: translateY(5px); box-shadow: var(--pressed), 0 2px 0 var(--d), 0 6px 10px rgb(60 30 50 / .16); }
-  .chip:has(input:checked)::before { background: var(--ink); box-shadow: 0 0 0 3px rgb(255 255 255 / .7); }
+  .chip::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: rgb(0 0 0 / .22); box-shadow: inset 1px 2px 3px rgb(0 0 0 / .3); }
+  .chip:has(input:checked) { transform: translateY(5px); box-shadow: var(--pressed), 0 2px 0 var(--d), 0 6px 10px rgb(0 0 0 / .3); }
+  .chip:has(input:checked)::before { background: var(--ink-dark); box-shadow: 0 0 0 3px rgb(255 240 220 / .6); }
   .chip input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
   .chip:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 4px; }
-  .chip small { font: 700 11px/1 var(--ui); color: var(--ink-soft); }
+  .chip small { font: 700 11px/1 var(--ui); color: rgb(28 21 18 / .72); }
   .go { display: flex; flex-wrap: wrap; gap: 18px 22px; align-items: center; margin-top: 34px; }
   .start { min-width: min(100%, 360px); min-height: 72px; justify-content: space-between; gap: 28px; padding: 0 26px;
     font: 700 clamp(24px, 3vw, 32px)/1 var(--display); border-radius: 38px 34px 36px 32px / 34px 38px 32px 36px; }
   .summary { font: 800 13px/1.35 var(--ui); letter-spacing: .06em; text-transform: uppercase; }
   .tune-note, .learned { margin-top: 12px; font: 700 13px/1.4 var(--ui); color: var(--ink-soft); }
   .order-wrap { align-self: start; padding: 14px 16px 6px; border-radius: 28px 24px 26px 30px / 26px 30px 24px 28px;
-    background: rgb(60 30 50 / .07); box-shadow: inset 4px 6px 12px rgb(60 20 40 / .16), inset -3px -3px 8px rgb(255 255 255 / .5); }
-  .order-head { display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 2px solid rgb(60 30 50 / .18); }
+    background: rgb(0 0 0 / .2); box-shadow: inset 4px 6px 12px rgb(0 0 0 / .38), inset -3px -3px 8px rgb(255 240 220 / .08); }
+  .order-head { display: flex; justify-content: space-between; padding-bottom: 8px; border-bottom: 2px solid rgb(255 240 220 / .2); }
   .order { list-style: none; margin: 0; padding: 0; }
-  .order li { display: grid; grid-template-columns: 3ch minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 0 7px; border-bottom: 1px solid rgb(60 30 50 / .12); }
+  .order li { display: grid; grid-template-columns: 3ch minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 0 7px; border-bottom: 1px solid rgb(255 240 220 / .1); }
   .order .t { display: block; font: 600 17px/1.15 var(--display); }
   .order .a { display: block; font: 700 12px/1.35 var(--ui); color: var(--ink-soft); }
   .order .tags { display: grid; justify-items: end; gap: 6px; font: 800 11px/1 var(--ui); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft); }
-  .meter { width: 49px; height: 7px; border-radius: 4px; background: linear-gradient(90deg, var(--ink) calc(var(--e) * 10%), rgb(60 30 50 / .16) 0);
+  .meter { width: 49px; height: 7px; border-radius: 4px; background: linear-gradient(90deg, var(--sand) calc(var(--e) * 10%), rgb(255 240 220 / .16) 0);
     -webkit-mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px); mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px); }
   @media (max-width: 860px) { .tune { grid-template-columns: 1fr; } }
 
-  /* 3. The show: the song's clay on a pale table, with soft blobs behind. Nothing ever covers the video. */
+  /* 3. The show: the song's clay on a dark sandy table, with soft blobs behind. Nothing ever covers the video. */
   .show { position: fixed; inset: 0; z-index: 1; isolation: isolate; overflow: hidden; overscroll-behavior: contain;
-    display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; background: var(--table); color: var(--ink);
+    display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; color: var(--ink);
+    background-color: var(--table); background-image: var(--grain); background-size: var(--grain-size); background-position: var(--grain-at);
     padding: calc(14px + env(safe-area-inset-top)) var(--gutter) calc(20px + env(safe-area-inset-bottom)); transition: background-color .8s ease; }
   body:not([data-view="show"]) .show { visibility: hidden; } /* not display: none, so the players still load */
   .show:focus { outline: none; }
   .blob { position: fixed; z-index: -1; pointer-events: none; border-radius: 42% 58% 61% 39% / 45% 41% 59% 55%;
-    background-image: var(--grain); background-size: 5px 5px, 7px 7px;
-    box-shadow: inset 18px 22px 30px rgb(255 255 255 / .5), inset -22px -26px 40px rgb(60 20 40 / .16);
+    background-image: var(--grain); background-size: var(--grain-size);
+    box-shadow: inset 18px 22px 30px rgb(255 240 220 / .12), inset -22px -26px 40px rgb(0 0 0 / .42);
     animation: blob 13s ease-in-out infinite; transition: background-color 1.2s ease; }
   .b1 { width: 46vmax; height: 42vmax; left: -14vmax; top: -12vmax; background-color: var(--b1); }
   .b2 { width: 40vmax; height: 38vmax; right: -15vmax; top: 32vh; background-color: var(--b2); animation-duration: 16s; animation-direction: reverse; }
@@ -173,20 +180,21 @@
   .strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 11px 18px;
     border-radius: 26px 22px 24px 20px / 20px 26px 22px 24px; font: 800 12px/1 var(--ui); letter-spacing: .1em; text-transform: uppercase; }
   .ticket { display: flex; align-items: center; gap: 10px; }
-  .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--coral); box-shadow: inset 1px 1px 2px rgb(255 255 255 / .6), 0 2px 0 var(--coral-d); animation: bulge var(--beat) ease-in-out infinite; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--terra); box-shadow: inset 1px 1px 2px rgb(255 240 220 / .5), 0 2px 0 var(--terra-d); animation: bulge var(--beat) ease-in-out infinite; }
   .feel-strip { color: var(--ink-soft); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .stamp { display: flex; gap: 14px; font-variant-numeric: tabular-nums; }
   body.muted .stamp::before { content: "Muted"; }
   body.paused .stamp::before { content: "Paused"; }
   body.paused.muted .stamp::before { content: "Paused · Muted"; }
   body.paused .dot, body.paused .beat-wrap { animation-play-state: paused; }
-  .toast { justify-self: start; margin-top: 12px; padding: 10px 16px; border-radius: 20px 18px 20px 6px; background: #fffaf5;
-    box-shadow: var(--raised), 0 4px 0 rgb(60 30 50 / .12), 0 10px 16px rgb(60 30 50 / .14); font: 800 14px/1.3 var(--ui);
+  .toast { justify-self: start; margin-top: 12px; padding: 10px 16px; border-radius: 20px 18px 20px 6px; color: var(--ink-dark);
+    background-color: var(--sand); background-image: var(--grain), var(--lit); background-size: var(--grain-size), 100% 100%; background-position: var(--grain-at), 0 0;
+    box-shadow: var(--raised), 0 4px 0 var(--sand-d), var(--drop); font: 800 14px/1.3 var(--ui);
     opacity: 0; transform: translateY(-6px) scale(.96); transform-origin: 0 0; transition: opacity .25s ease, transform .4s cubic-bezier(.3, 1.6, .5, 1); }
   .toast.on { opacity: 1; transform: none; }
   .stage { align-self: center; min-width: 0; padding: 1vh 0 2vh; }
-  .title { margin: 0; font-family: var(--display); font-weight: 700; line-height: .92;
-    text-shadow: 0 .025em 0 rgb(255 255 255 / .6), 0 .05em .04em rgb(60 30 50 / .2); }
+  .title { margin: 0; font-family: var(--display); font-weight: 700; line-height: .92; color: var(--ink);
+    text-shadow: 0 .03em 0 #b7a184, 0 .06em .06em rgb(0 0 0 / .55); }
   .title .word { display: inline-block; white-space: nowrap; transform-origin: 50% 100%;
     animation: drop .72s cubic-bezier(.25, .9, .3, 1) backwards; animation-delay: calc(var(--w) * 80ms); }
   @keyframes drop { 0% { transform: translateY(-.3em) scale(.96, 1.08); opacity: 0; } 50% { transform: translateY(.04em) scale(1.07, .88); opacity: 1; }
@@ -194,7 +202,7 @@
   .artist { margin-top: 14px; font: 700 clamp(18px, 2.3vw, 32px)/1.2 var(--ui); }
   .why { margin-top: 10px; color: var(--ink-soft); }
   .find { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 18px; padding: 10px 12px 10px 18px;
-    border-radius: 26px 22px 24px 20px / 20px 26px 22px 24px; --c: #fffaf5; --d: rgb(60 30 50 / .16); }
+    border-radius: 26px 22px 24px 20px / 20px 26px 22px 24px; }
   .find-tag { font: 800 12px/1.3 var(--ui); letter-spacing: .08em; text-transform: uppercase; }
   .deck { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px clamp(20px, 3vw, 44px); align-items: end; }
   .deck-main { min-width: 0; }
@@ -208,22 +216,22 @@
   #pause[aria-pressed="true"] .i-play { display: block; }
   .meter-wrap { display: grid; justify-items: center; gap: 7px; }
   .pellets { display: flex; align-items: center; gap: 4px; height: 18px; }
-  .pellets i { width: 12px; height: 15px; border-radius: 50% 50% 46% 54% / 55% 50% 50% 45%; background: rgb(60 30 50 / .16); box-shadow: inset 1px 2px 3px rgb(60 20 40 / .28);
+  .pellets i { width: 12px; height: 15px; border-radius: 50% 50% 46% 54% / 55% 50% 50% 45%; background: rgb(0 0 0 / .32); box-shadow: inset 1px 2px 3px rgb(0 0 0 / .45);
     transform: scale(.84); transition: transform .38s cubic-bezier(.3, 1.8, .4, 1), background-color .2s ease, box-shadow .2s ease; }
-  .pellets i.on { background: var(--butter); box-shadow: inset 1px 2px 2px rgb(255 255 255 / .65), inset -1px -2px 2px rgb(120 60 20 / .25), 0 2px 0 var(--butter-d); transform: translateY(-2px) scale(1.08); }
+  .pellets i.on { background: var(--sand); box-shadow: inset 1px 2px 2px rgb(255 240 220 / .55), inset -1px -2px 2px rgb(60 40 20 / .3), 0 2px 0 var(--sand-d); transform: translateY(-2px) scale(1.08); }
   body.idle .controls { opacity: 0; pointer-events: none; }
   body.idle .show { cursor: none; }
   .controls:focus-within { opacity: 1 !important; pointer-events: auto !important; }
   .timeline-row { display: flex; gap: 16px; align-items: center; }
   .timeline { flex: 1; display: flex; gap: 4px; height: 12px; list-style: none; margin: 0; padding: 0; }
-  .timeline li { flex: 1; position: relative; overflow: hidden; border-radius: 6px; background: rgb(60 30 50 / .12); box-shadow: inset 1px 2px 3px rgb(60 20 40 / .2); }
-  .timeline li.done { background: var(--edge); box-shadow: inset 1px 1px 2px rgb(255 255 255 / .45); }
-  .timeline li.now i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 6px; background: var(--coral); box-shadow: inset 1px 1px 2px rgb(255 255 255 / .55); }
+  .timeline li { flex: 1; position: relative; overflow: hidden; border-radius: 6px; background: rgb(0 0 0 / .32); box-shadow: inset 1px 2px 3px rgb(0 0 0 / .45); }
+  .timeline li.done { background: var(--sand-d); box-shadow: inset 1px 1px 2px rgb(255 240 220 / .3); }
+  .timeline li.now i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 6px; background: var(--terra); box-shadow: inset 1px 1px 2px rgb(255 240 220 / .45); }
   .left { min-width: 4.5ch; text-align: right; font: 600 24px/1 var(--display); font-variant-numeric: tabular-nums; }
   .screen-frame { padding: 10px; border-radius: 26px 22px 24px 28px / 24px 28px 22px 26px; background-color: var(--screen);
-    background-image: radial-gradient(rgb(255 255 255 / .05) .7px, transparent .9px), radial-gradient(120% 80% at 25% 8%, rgb(255 255 255 / .14), rgb(255 255 255 / 0) 60%);
-    background-size: 5px 5px, 100% 100%;
-    box-shadow: inset 4px 5px 10px rgb(255 255 255 / .12), inset -6px -8px 14px rgb(0 0 0 / .35), 0 7px 0 var(--screen-edge), 0 16px 24px rgb(60 30 50 / .25); }
+    background-image: var(--grain), radial-gradient(120% 80% at 25% 8%, rgb(255 240 220 / .08), rgb(255 240 220 / 0) 60%);
+    background-size: var(--grain-size), 100% 100%; background-position: var(--grain-at), 0 0;
+    box-shadow: inset 4px 5px 10px rgb(255 240 220 / .08), inset -6px -8px 14px rgb(0 0 0 / .5), 0 7px 0 var(--screen-edge), var(--drop); }
   .screen { position: relative; width: 356px; height: 200px; overflow: hidden; background: #000; }
   .slot { position: absolute; inset: 0; }
   .slot.off { transform: translateX(calc(100% + 12px)); visibility: hidden; } /* the waiting player, out of the frame */
@@ -252,21 +260,21 @@
   <div id="notice" class="notice surface" hidden>
     <p id="notice-text"></p>
     <p class="notice-actions">
-      <button id="resume-go" class="clay coral" type="button" hidden>Resume</button>
-      <button id="notice-drop" class="clay sky" type="button">OK</button>
+      <button id="resume-go" class="clay terra" type="button" hidden>Resume</button>
+      <button id="notice-drop" class="clay slate" type="button">OK</button>
     </p>
   </div>
   <h2 class="board-head"><span>What's the scene?</span><span class="keys" aria-hidden="true">Press 1–9, 0</span></h2>
   <ol id="board" class="board"></ol>
   <div id="taste" class="taste surface" hidden>
     <span id="taste-text"></span>
-    <button id="export" class="clay mint" type="button">Export what it learned</button>
+    <button id="export" class="clay sage" type="button">Export what it learned</button>
   </div>
 </main>
 
 <section id="tune" class="tune" aria-labelledby="tune-name" hidden>
   <div class="tune-top">
-    <button id="back" class="clay butter" type="button">← Scenes</button>
+    <button id="back" class="clay sand" type="button">← Scenes</button>
     <span id="tune-n" class="mono"></span>
   </div>
   <div>
@@ -277,14 +285,14 @@
       <fieldset><legend class="mono">Each song plays</legend><div id="lengths" class="chips"></div></fieldset>
       <fieldset><legend class="mono">Sounds</legend>
         <div class="chips">
-          <label class="chip clay sky"><input type="checkbox" id="fx" checked><span>Transition sound</span></label>
-          <label class="chip clay sky"><input type="checkbox" id="clicks" checked><span>Button clicks</span></label>
+          <label class="chip clay slate"><input type="checkbox" id="fx" checked><span>Transition sound</span></label>
+          <label class="chip clay slate"><input type="checkbox" id="clicks" checked><span>Button clicks</span></label>
         </div>
       </fieldset>
       <fieldset><legend class="mono">New finds in the set</legend><div id="finds" class="chips"></div></fieldset>
     </div>
     <div class="go">
-      <button id="start" class="start clay coral" type="button" disabled><span id="start-label">Warming up</span><span aria-hidden="true">→</span></button>
+      <button id="start" class="start clay terra" type="button" disabled><span id="start-label">Warming up</span><span aria-hidden="true">→</span></button>
       <p id="summary" class="summary"></p>
     </div>
     <p id="tune-note" class="tune-note"></p>
@@ -312,8 +320,8 @@
     <p id="why" class="why mono"></p>
     <div id="find" class="find surface" hidden>
       <span id="find-tag" class="find-tag"></span>
-      <button id="keep-find" class="clay mint" type="button" aria-keyshortcuts="K">Keep it<kbd>K</kbd></button>
-      <button id="skip-find" class="clay coral" type="button" aria-keyshortcuts="X">Skip it<kbd>X</kbd></button>
+      <button id="keep-find" class="clay sage" type="button" aria-keyshortcuts="K">Keep it<kbd>K</kbd></button>
+      <button id="skip-find" class="clay terra" type="button" aria-keyshortcuts="X">Skip it<kbd>X</kbd></button>
     </div>
   </div>
   <div class="deck">
@@ -321,39 +329,39 @@
       <p class="next"><span>Next</span><b id="next"></b></p>
       <div class="controls">
         <div class="ctl" role="group" aria-label="Play">
-          <button id="restart" class="clay lilac round" type="button" aria-label="Start this song again" title="Start this song again (R)" aria-keyshortcuts="R">
+          <button id="restart" class="clay heather round" type="button" aria-label="Start this song again" title="Start this song again (R)" aria-keyshortcuts="R">
             <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="6.5" width="2.4" height="11" rx="1.2" fill="currentColor"></rect><path d="M21 6.5 13.5 12 21 17.5Z M13 6.5 5.5 12 13 17.5Z" fill="currentColor"></path></svg>
           </button>
-          <span class="beat-wrap"><button id="pause" class="clay coral round big" type="button" aria-label="Pause" aria-pressed="false" title="Pause (P)" aria-keyshortcuts="P">
+          <span class="beat-wrap"><button id="pause" class="clay terra round big" type="button" aria-label="Pause" aria-pressed="false" title="Pause (P)" aria-keyshortcuts="P">
             <svg class="i-pause" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="2" fill="currentColor"></rect><rect x="13.8" y="5" width="4.2" height="14" rx="2" fill="currentColor"></rect></svg>
             <svg class="i-play" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.8 19.5 12 7.5 19.2Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg>
           </button></span>
-          <button id="skip" class="clay mint round" type="button" aria-label="Skip" title="Skip (N)" aria-keyshortcuts="N">
+          <button id="skip" class="clay sage round" type="button" aria-label="Skip" title="Skip (N)" aria-keyshortcuts="N">
             <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 10.5 12 3 17.5Z M11 6.5 18.5 12 11 17.5Z" fill="currentColor"></path><rect x="18.8" y="6.5" width="2.4" height="11" rx="1.2" fill="currentColor"></rect></svg>
           </button>
         </div>
         <div class="ctl" role="group" aria-label="Energy">
-          <button id="less" class="clay butter round small" type="button" aria-label="Energy down" title="Energy down (↓)" aria-keyshortcuts="ArrowDown">
+          <button id="less" class="clay sand round small" type="button" aria-label="Energy down" title="Energy down (↓)" aria-keyshortcuts="ArrowDown">
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"></path></svg>
           </button>
           <span class="meter-wrap"><span class="mono">Energy <b id="energy-n"></b></span><span id="pellets" class="pellets" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
-          <button id="more" class="clay butter round small" type="button" aria-label="Energy up" title="Energy up (↑)" aria-keyshortcuts="ArrowUp">
+          <button id="more" class="clay sand round small" type="button" aria-label="Energy up" title="Energy up (↑)" aria-keyshortcuts="ArrowUp">
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"></path></svg>
           </button>
         </div>
         <div class="ctl" role="group" aria-label="Switches">
-          <button id="mute" class="clay sky" type="button" aria-pressed="false" aria-keyshortcuts="M"><i class="bead" aria-hidden="true"></i>Mute<kbd>M</kbd></button>
-          <button id="whole" class="clay lilac" type="button" aria-pressed="false" aria-keyshortcuts="W"><i class="bead" aria-hidden="true"></i>Whole song<kbd>W</kbd></button>
+          <button id="mute" class="clay slate" type="button" aria-pressed="false" aria-keyshortcuts="M"><i class="bead" aria-hidden="true"></i>Mute<kbd>M</kbd></button>
+          <button id="whole" class="clay heather" type="button" aria-pressed="false" aria-keyshortcuts="W"><i class="bead" aria-hidden="true"></i>Whole song<kbd>W</kbd></button>
         </div>
         <div class="ctl" role="group" aria-label="Teach it">
-          <button id="mark" class="clay mint" type="button" aria-keyshortcuts="C">Mark drop<kbd>C</kbd></button>
-          <button id="mark-end" class="clay butter" type="button" aria-keyshortcuts="E">Mark end<kbd>E</kbd></button>
-          <button id="tap" class="clay coral" type="button" aria-keyshortcuts="T">Tap beat<kbd>T</kbd></button>
+          <button id="mark" class="clay sage" type="button" aria-keyshortcuts="C">Mark drop<kbd>C</kbd></button>
+          <button id="mark-end" class="clay sand" type="button" aria-keyshortcuts="E">Mark end<kbd>E</kbd></button>
+          <button id="tap" class="clay terra" type="button" aria-keyshortcuts="T">Tap beat<kbd>T</kbd></button>
         </div>
         <div class="ctl" role="group" aria-label="Screen">
-          <button id="full" class="clay sky" type="button" aria-pressed="false" aria-keyshortcuts="F">Full screen<kbd>F</kbd></button>
-          <button id="share" class="clay mint" type="button">Copy link</button>
-          <button id="stop" class="clay coral" type="button" aria-keyshortcuts="Escape">Stop<kbd>Esc</kbd></button>
+          <button id="full" class="clay slate" type="button" aria-pressed="false" aria-keyshortcuts="F">Full screen<kbd>F</kbd></button>
+          <button id="share" class="clay sage" type="button">Copy link</button>
+          <button id="stop" class="clay terra" type="button" aria-keyshortcuts="Escape">Stop<kbd>Esc</kbd></button>
         </div>
       </div>
       <div class="timeline-row">
@@ -684,14 +692,14 @@ function notice(text, resume = null) {
 function renderOptions() {
   for (const code of new Set(catalogue.map((s) => s.language))) {
     const n = catalogue.filter((s) => s.language === code).length;
-    $("languages").append(chip("checkbox", "language", code, LANGUAGES[code] ?? code, n, "mint"));
+    $("languages").append(chip("checkbox", "language", code, LANGUAGES[code] ?? code, n, "sage"));
   }
-  $("lengths").append(...SONG_LENGTHS.map((n) => chip("radio", "length", n, n ? `${n} sec` : "Whole song", null, "butter")));
-  $("finds").append(...Object.keys(FIND_GAPS).map((key) => chip("radio", "finds", key, { off: "Off", some: "Some", more: "More" }[key], null, "lilac")));
+  $("lengths").append(...SONG_LENGTHS.map((n) => chip("radio", "length", n, n ? `${n} sec` : "Whole song", null, "sand")));
+  $("finds").append(...Object.keys(FIND_GAPS).map((key) => chip("radio", "finds", key, { off: "Off", some: "Some", more: "More" }[key], null, "heather")));
   document.querySelector("input[name=finds][value=some]").checked = true;
 }
 
-function chip(type, name, value, text, count = null, color = "butter") {
+function chip(type, name, value, text, count = null, color = "sand") {
   const label = el("label", `chip clay ${color}`);
   label.append(Object.assign(document.createElement("input"), { type, name, value, checked: type === "checkbox" }), el("span", "", text));
   if (count !== null) label.append(el("small", "", count));
