@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Party player</title>
+<!--
+  The Party room's core as a static page: pick languages and a moment, get a set from catalogue.json, and
+  play it with the next song already loaded in a second player. Serve this folder over http (YouTube needs
+  a Referer, so file:// won't work):   python3 -m http.server 8791 -d player   then open http://localhost:8791
+-->
+<style>
+  :root { color-scheme: light; }
+  body { font: 15px/1.45 system-ui, sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; color: #1a1a1a; background: #fff; }
+  fieldset { border: 1px solid #ddd; border-radius: 8px; margin: 10px 0; }
+  label { margin-right: 14px; display: inline-block; }
+  button { font: inherit; padding: 6px 14px; margin: 4px 6px 4px 0; }
+  /* Both players share one spot. The front one plays; the back one waits with the next song loaded and
+     only starts once it is in front, so a single visible player plays at a time (YouTube's rules). */
+  .stage { position: relative; width: 100%; max-width: 640px; aspect-ratio: 16 / 9; margin: 12px 0; background: #000; }
+  .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stage iframe.front { z-index: 2; }
+  .stage iframe.back { z-index: 1; }
+  #set li.now { font-weight: 600; }
+  #set li.done { color: #888; }
+  .stand-in, #note { color: #8a5a00; }
+</style>
+</head>
+<body>
+<h1>Party player</h1>
+<form id="setup">
+  <fieldset><legend>Languages</legend><div id="languages"></div></fieldset>
+  <fieldset><legend>Moment</legend><div id="moments"></div></fieldset>
+  <label>Songs <select id="count"><option>10</option><option selected>20</option><option>40</option></select></label>
+  <button type="submit">Make the set</button>
+</form>
+<p id="status">Loading…</p>
+<p id="note"></p>
+<div>
+  <button id="start" disabled>Start party</button>
+  <button id="skip" disabled>Skip</button>
+</div>
+<p id="now" aria-live="polite"></p>
+<div class="stage"><div id="player-a"></div><div id="player-b"></div></div>
+<ol id="set"></ol>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script type="module">
+import { FADE_SECONDS, LANGUAGES, MOMENTS } from "./rules.js";
+import { planSet, setNote } from "./planner.js";
+
+const $ = (id) => document.getElementById(id);
+let catalogue = [];
+let set = [];
+let at = -1; // index of the song playing; -1 when stopped
+let front = 0; // which player plays: 0 or 1
+let players = [];
+let readyCount = 0;
+let timer = null;
+let advancedFrom = -1; // the end time and YouTube's ENDED can both fire for one song: advance once
+
+// Module scripts run late, so the API may already be loaded.
+if (window.YT?.loaded) createPlayers();
+else window.onYouTubeIframeAPIReady = createPlayers;
+
+try {
+  const res = await fetch("catalogue.json");
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  catalogue = await res.json();
+  renderChoices();
+} catch (e) {
+  say(`Couldn't load catalogue.json (${e.message}).`);
+}
+
+function createPlayers() {
+  players = ["player-a", "player-b"].map((id) => new YT.Player(id, {
+    playerVars: { playsinline: 1, controls: 0, rel: 0, origin: location.origin },
+    events: {
+      onReady: () => { if (++readyCount === 2) { layer(); updateButtons(); } },
+      onStateChange: (e) => { if (e.data === YT.PlayerState.ENDED && e.target === players[front]) advance(); },
+      onError: (e) => skipBroken(e.target),
+    },
+  }));
+}
+
+function renderChoices() {
+  for (const code of new Set(catalogue.map((s) => s.language))) {
+    const n = catalogue.filter((s) => s.language === code).length;
+    $("languages").append(choice("checkbox", "language", code, `${LANGUAGES[code] ?? code} (${n})`, true));
+  }
+  for (const [key, m] of Object.entries(MOMENTS)) {
+    $("moments").append(choice("radio", "moment", key, `${m.label}: ${m.hint}`, key === "fullSwing"));
+  }
+  say(`${catalogue.length} songs in the catalogue.`);
+}
+
+function choice(type, name, value, text, checked) {
+  const label = document.createElement("label");
+  label.append(Object.assign(document.createElement("input"), { type, name, value, checked }), ` ${text}`);
+  return label;
+}
+
+$("setup").onsubmit = (event) => {
+  event.preventDefault();
+  const languages = [...document.querySelectorAll("input[name=language]:checked")].map((i) => i.value);
+  if (!languages.length) return say("Pick at least one language.");
+  const moment = document.querySelector("input[name=moment]:checked").value;
+  set = planSet(catalogue, { languages, moment, count: Number($("count").value) });
+  at = -1;
+  $("note").textContent = setNote(set) ?? "";
+  const minutes = Math.round(set.reduce((total, s) => total + s.end - s.start, 0) / 60);
+  say(`${set.length} songs, about ${minutes} minutes.`);
+  renderSet();
+  updateButtons();
+};
+
+$("start").onclick = () => {
+  at = 0;
+  front = 0;
+  advancedFrom = -1;
+  layer();
+  players.forEach((p) => p.setVolume(100));
+  players[0].loadVideoById(clip(set[0])); // started by this click, so it may play with sound
+  if (set[1]) players[1].cueVideoById(clip(set[1])); // loaded and waiting, not playing
+  clearInterval(timer);
+  timer = setInterval(tick, 250);
+  $("setup").inert = true;
+  renderSet();
+  updateButtons();
+};
+$("skip").onclick = () => advance();
+
+const clip = (s) => ({ videoId: s.id, startSeconds: s.start, endSeconds: s.end });
+
+function tick() {
+  const song = set[at];
+  const player = players[front];
+  // A player that has just taken over reports 0 s for a moment before it jumps to the clip start.
+  const left = song.end - Math.max(song.start, player.getCurrentTime?.() ?? 0);
+  if (left <= FADE_SECONDS) player.setVolume(Math.max(0, Math.round((100 * left) / FADE_SECONDS)));
+  const next = set[at + 1];
+  $("now").textContent = `Now: ${song.title} (${song.artist}), ${Math.max(0, Math.ceil(left))} s left${next ? `. Next: ${next.title}` : ""}`;
+  if (left <= 0.25) advance();
+}
+
+// Stops the playing song, brings the waiting player to the front and starts it, then loads the song after.
+function advance() {
+  if (at < 0 || advancedFrom === at) return;
+  advancedFrom = at;
+  const old = players[front];
+  old.pauseVideo();
+  old.setVolume(100);
+  at++;
+  if (at >= set.length) return finish();
+  front = 1 - front;
+  layer();
+  players[front].setVolume(100);
+  players[front].playVideo();
+  if (set[at + 1]) old.cueVideoById(clip(set[at + 1]));
+  renderSet();
+}
+
+// A song that won't play (embedding refused, removed): the playing one moves on, a waiting one is replaced.
+function skipBroken(player) {
+  if (at < 0) return;
+  if (player === players[front]) {
+    say(`"${set[at].title}" wouldn't play, so it was skipped.`);
+    return advance();
+  }
+  const [broken] = set.splice(at + 1, 1);
+  if (!broken) return;
+  say(`"${broken.title}" wouldn't play, so it was taken out of the set.`);
+  if (set[at + 1]) player.cueVideoById(clip(set[at + 1]));
+  renderSet();
+}
+
+function finish() {
+  clearInterval(timer);
+  at = -1;
+  $("setup").inert = false;
+  $("now").textContent = "";
+  say("That's the set. Start it again or make a new one.");
+  renderSet();
+  updateButtons();
+}
+
+function layer() {
+  players.forEach((p, n) => { p.getIframe().className = n === front ? "front" : "back"; });
+}
+
+function updateButtons() {
+  $("start").disabled = readyCount < 2 || !set.length || at >= 0;
+  $("skip").disabled = at < 0;
+}
+
+function renderSet() {
+  $("set").replaceChildren(...set.map((s, n) => {
+    const li = document.createElement("li");
+    li.textContent = `${s.title} · ${s.artist} · ${LANGUAGES[s.language] ?? s.language} · energy ${s.energy}`;
+    if (s.standIn) li.append(Object.assign(document.createElement("span"), { className: "stand-in", textContent: " · stand-in" }));
+    if (n === at) li.className = "now";
+    else if (at >= 0 && n < at) li.className = "done";
+    return li;
+  }));
+}
+
+function say(text) {
+  $("status").textContent = text;
+}
+</script>
+</body>
+</html>

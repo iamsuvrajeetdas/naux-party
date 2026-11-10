@@ -1,0 +1,35 @@
+# The song list. One song per line:
+#   language | energy 1-10 | title | artist | YouTube id (optional) | clip start-end (optional, m:ss-m:ss)
+# Leave the id empty and build-catalogue.mjs finds the official video (needs YOUTUBE_API_KEY in .env.local).
+# No clip means 75 seconds from 0:30. Energies below are first guesses: change any number you disagree with.
+
+# Punjabi pop (ids checked: all played embedded in the 2026-11-09 test)
+punjabi | 8 | Tauba Tauba | Karan Aujla | LK7-_dgAVQE
+punjabi | 6 | Softly | Karan Aujla | cWMxCE2HTag
+punjabi | 6 | Lover | Diljit Dosanjh | mH_LFkWxpI0
+punjabi | 7 | Born To Shine | Diljit Dosanjh | dCmp56tSSmA
+punjabi | 7 | Brown Munde | AP Dhillon, Gurinder Gill, Shinda Kahlon | VNs_cCtdbPc
+punjabi | 5 | Excuses | AP Dhillon, Gurinder Gill | vX2cDW8LUWk
+punjabi | 8 | Lahore | Guru Randhawa | dZ0fwJojhrs
+punjabi | 8 | High Rated Gabru | Guru Randhawa | hjWf8A0YNSE
+punjabi | 4 | Laung Laachi | Mannat Noor | YpkJO_GrCo0
+punjabi | 8 | Daru Badnaam | Kamal Kahlon, Param Singh | bzW9fmwcmG4
+
+# Indian pop (ids checked in the same test)
+hindi | 4 | Kesariya | Arijit Singh | BddP6PYo2gs
+hindi | 3 | Apna Bana Le | Arijit Singh | u2NAuswnTKs
+hindi | 9 | Kala Chashma | Badshah, Neha Kakkar | k4yXQkG2s1E
+hindi | 7 | Nashe Si Chadh Gayi | Arijit Singh | Wd2B8OAotU8
+hindi | 8 | Jhoome Jo Pathaan | Arijit Singh, Sukriti Kakar | YxWlaYCA8MU
+hindi | 8 | What Jhumka? | Arijit Singh, Jonita Gandhi | P1fIdFRnfqw
+hindi | 4 | Raataan Lambiyan | Jubin Nautiyal, Asees Kaur | gvyUuxdRdR4
+hindi | 6 | Chaleya | Arijit Singh, Shilpa Rao | VAdGW7QDJiU
+hindi | 8 | Genda Phool | Badshah, Payal Dev | SD4Z8dlZPd8
+hindi | 8 | Gallan Goodiyaan | Yashita Sharma, Farhan Akhtar | jCEdTq3j-0U
+
+# Haryanvi (ids found by build-catalogue.mjs on 2026-11-10; all 5 played embedded in a test that day). Add your own below.
+haryanvi | 7 | 52 Gaj Ka Daman | Renuka Panwar | CZt-rVn2BJs
+haryanvi | 8 | Chatak Matak | Renuka Panwar, Sapna Choudhary | s9AICwTKgOg
+haryanvi | 7 | Kabootar | Renuka Panwar | qfSrPyX5Svk
+haryanvi | 7 | Tu Cheez Lajawab | Raju Punjabi | Vi7-HjOtyKA
+haryanvi | 6 | Teri Aakhya Ka Yo Kajal | Sapna Choudhary | GftlBD-Apu8

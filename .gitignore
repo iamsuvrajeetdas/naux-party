@@ -3,3 +3,5 @@ evidence/naux-site-files/
 evidence/rea-evidence-bundle.json
 node_modules/
 .DS_Store
+# API keys (YOUTUBE_API_KEY): local only, never committed
+.env.local
