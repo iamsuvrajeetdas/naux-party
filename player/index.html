@@ -165,6 +165,7 @@
     display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; color: var(--ink);
     background-color: var(--table); background-image: var(--grain); background-size: var(--grain-size); background-position: var(--grain-at);
     padding: calc(14px + env(safe-area-inset-top)) var(--gutter) calc(20px + env(safe-area-inset-bottom)); transition: background-color .8s ease; }
+  .show.tight { overflow-y: auto; grid-template-rows: none; align-content: start; } /* no room even for the smallest title: scroll, never overlap */
   body:not([data-view="show"]) .show { visibility: hidden; } /* not display: none, so the players still load */
   .show:focus { outline: none; }
   .blob { position: fixed; z-index: -1; pointer-events: none; border-radius: 42% 58% 61% 39% / 45% 41% 59% 55%;
@@ -489,6 +490,7 @@ let at = -1; // index of the song playing; -1 when stopped
 let current = null; // the part of that song that plays, fixed when it starts; only Whole song changes it
 let front = 0; // which player is in the screen and plays: 0 or 1
 let players = [];
+let waiting = null; // the id of the song cued in the waiting player, or null when it holds none of ours
 let readyCount = 0;
 let timer = null;
 let boost = 0; // moved by "More energy" and "Bring it down"
@@ -976,10 +978,12 @@ function shapeFor(style, song) {
   return { beat, strip: t.strip * beat * k, preroll: fx ? (t.build * k + t.breath) * beat : 0, from: fx ? t.from : Math.max(t.from, 30), bloom: t.bloom * beat };
 }
 
-// Loads the next song into the waiting player, starting early enough to run silently up to its drop.
-function cueNext(style = set[at + 1] && transitionFor(set[at], set[at + 1])) {
-  const next = set[at + 1];
+// Loads the next song (or set[k]) into the waiting player, starting early enough to run silently up to its drop.
+function cueNext(style, k = at + 1) {
+  const next = set[k];
+  waiting = next?.id ?? null;
   if (!next) return;
+  style ??= transitionFor(set[k - 1], next);
   players[1 - front].cueVideoById({ videoId: next.id, startSeconds: Math.max(0, clip(next).startSeconds - shapeFor(style, next).preroll) });
 }
 
@@ -1018,6 +1022,8 @@ function cut() {
   at++;
   extend();
   if (at >= set.length) return finish();
+  // The waiting player has this song, unless every song it tried wouldn't play and the set ran out first.
+  if (waiting !== set[at].id) cueNext(style, at);
   front = 1 - front;
   layout();
   beginSong();
@@ -1593,6 +1599,7 @@ function renderSong(style = null) {
   const why = style && planned ? song.why?.replace(planned, TRANSITION_WORDS[style]) : song.why;
   $("why").textContent = [lang(song), song.standIn && "stand-in", why].filter(Boolean).join(" · ");
   renderFind();
+  fitTitle(); // once the artist, the details and any new-find note are in
   renderControls();
   $("sr-now").textContent = `${isNewFind(song) ? "New find: " : "Now playing "}${song.title} by ${song.artist}.`;
   document.title = `${song.title} · Party Room`;
@@ -1621,6 +1628,7 @@ function renderQueue() {
   $("show-pos").textContent = `${pad(at + 1)}/${pad(set.length)}`;
   const next = set[at + 1];
   $("next").textContent = next ? `${isNewFind(next) ? "New find · " : ""}${next.title} — ${next.artist}` : "That's the last song";
+  fitTitle(); // a Next line that wraps leaves the title less room
   const from = Math.max(0, at - 6); // the set keeps growing, so show the part around the song playing
   $("timeline").replaceChildren(...set.slice(from, from + 40).map((_, i) => {
     const n = from + i;
@@ -1642,19 +1650,24 @@ function dropTitle(text) {
     w.style.setProperty("--w", n);
     title.append(w);
   });
-  fitTitle();
 }
 
-// As big as the title can be without a word running off the side or the block getting too tall.
+// As big as the title can be without a word running off the side, the block getting too tall, or the song's
+// details running down into the Next line and the controls.
 function fitTitle() {
   const title = $("title");
   if (!title.childElementCount) return;
+  const stage = title.parentElement;
+  const deck = stage.nextElementSibling;
+  const overlaps = () => stage.offsetTop + stage.offsetHeight > deck.offsetTop + 1;
+  $("show").classList.remove("tight");
   const tallest = innerHeight * (innerWidth > 720 && innerHeight > 540 ? 0.46 : 0.3);
   let size = Math.min(innerWidth * (innerWidth > 720 ? 0.16 : 0.26), innerHeight * 0.3, 260);
   do {
     title.style.fontSize = `${size}px`;
     size *= 0.93;
-  } while (size > 34 && (title.scrollWidth > title.clientWidth + 1 || title.offsetHeight > tallest));
+  } while (size > 34 && (title.scrollWidth > title.clientWidth + 1 || title.offsetHeight > tallest || overlaps()));
+  $("show").classList.toggle("tight", overlaps());
 }
 
 async function paint(song) {
