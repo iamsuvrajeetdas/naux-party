@@ -111,114 +111,114 @@ instrumental | 6 | Memory Reboot - Slowed | VØJ, Narvent | BX7exLYSEy8 |  | ins
 instrumental | 8 | Vengeance | iwilldiehere | RSLca-aFOqs |  | instrumental
 instrumental | 4 | Solitude (Felsmann + Tiley Reinterpretation) | M83, Felsmann + Tiley | _p2NvO6KrBs |  | instrumental
 instrumental | 8 | What's Up Danger | Blackway, Black Caviar | nZFNut0RGlQ |  | instrumental
-instrumental | 7 | End Of Line - But Better | XXKATUSJINSUX |  |  | instrumental
+instrumental | 7 | End Of Line - But Better | XXKATUSJINSUX | hiQgdi_64hM |  | instrumental
 instrumental | 3 | La leçon particulière | Francis Lai, Christian Gaubert | GswUBqfinAE |  | instrumental
-instrumental | 5 | Untitled 13 (Super Slowed) | glwzbll |  |  | instrumental
-instrumental | 6 | Sleepwalker - Slowed | akiaura, LONOWN, STM |  |  | instrumental
-instrumental | 5 | Cornfield Chase | Hans Zimmer |  |  | instrumental
-instrumental | 5 | GTA4 v.2 | mikeeysmind |  |  | instrumental
-instrumental | 7 | destroyer of worlds | Aaron Hibell |  |  | instrumental
-instrumental | 6 | The Batman | Michael Giacchino |  |  | instrumental
-instrumental | 5 | Succession (Main Title Theme) Orchestral Intro | Nicholas Britell |  |  | instrumental
-instrumental | 5 | Hvitserk's choice | Trevor Morris |  |  | instrumental
-instrumental | 4 | Remains | Volker Bertelmann |  |  | instrumental
-instrumental | 7 | The Fallen | Caleb Bryant |  |  | instrumental
-instrumental | 6 | Memory Reboot | VØJ, Narvent |  |  | instrumental
-instrumental | 8 | John Wick Mode | Le Castle Vania |  |  | instrumental
-instrumental | 4 | a good man with a broken heart | LoVibe. |  |  | instrumental
-instrumental | 5 | Loki Green Theme | Natalie Holt |  |  | instrumental
-instrumental | 8 | METAMORPHOSIS | INTERWORLD |  |  | instrumental
-instrumental | 5 | American Prometheus | Ludwig Göransson |  |  | instrumental
-instrumental | 5 | GTA IV | mikeeysmind, Raul Apxpei |  |  | instrumental
+instrumental | 5 | Untitled 13 (Super Slowed) | glwzbll | VuM15F_NqB8 |  | instrumental
+instrumental | 6 | Sleepwalker - Slowed | akiaura, LONOWN, STM | cLupeDNMauk |  | instrumental
+instrumental | 5 | Cornfield Chase | Hans Zimmer | 7GlsxNI4LVI |  | instrumental
+instrumental | 5 | GTA4 v.2 | mikeeysmind | 03rpfMl6V-k |  | instrumental
+instrumental | 7 | destroyer of worlds | Aaron Hibell | NGbLFb80bqs |  | instrumental
+instrumental | 6 | The Batman | Michael Giacchino | gsbsYMPvdec |  | instrumental
+instrumental | 5 | Succession (Main Title Theme) Orchestral Intro | Nicholas Britell | ChU_W9LfgZo |  | instrumental
+instrumental | 5 | Hvitserk's choice | Trevor Morris | Dpx9JStb1ko |  | instrumental
+instrumental | 4 | Remains | Volker Bertelmann | U3MN_no4yh4 |  | instrumental
+instrumental | 7 | The Fallen | Caleb Bryant | JECVjPZGdKw |  | instrumental
+instrumental | 6 | Memory Reboot | VØJ, Narvent | wL8DVHuWI7Y |  | instrumental
+instrumental | 8 | John Wick Mode | Le Castle Vania | 4o2EU5VOzLQ |  | instrumental
+instrumental | 4 | a good man with a broken heart | LoVibe. | sKwVrsMf6g0 |  | instrumental
+instrumental | 5 | Loki Green Theme | Natalie Holt | yV_76cm2BWU |  | instrumental
+instrumental | 8 | METAMORPHOSIS | INTERWORLD | lJvRohYSrZM |  | instrumental
+instrumental | 5 | American Prometheus | Ludwig Göransson | UysO8R1vqA8 |  | instrumental
+instrumental | 5 | GTA IV | mikeeysmind, Raul Apxpei | 03rpfMl6V-k |  | instrumental
 instrumental | 7 | Red Sex | Vessel |  |  | instrumental
-instrumental | 5 | Mountains | Hans Zimmer |  |  | instrumental
-instrumental | 5 | A Song of Ice and Fire | Ramin Djawadi |  |  | instrumental
-instrumental | 6 | Power - Instrumental | Nicholas Britell |  |  | instrumental
-instrumental | 6 | End Of Line - Slowed + Reverb | CARA, Sylvxra, Discokid |  |  | instrumental
-instrumental | 7 | 1mmortal | Cash!* |  |  | instrumental
-instrumental | 7 | In the House - In a Heartbeat | John Murphy |  |  | instrumental
-instrumental | 5 | 9 Am | vicX |  |  | instrumental
-instrumental | 6 | The Fallen - Slowed | Caleb Bryant |  |  | instrumental
-instrumental | 6 | Story Of Wick | Tyler Bates, Joel J. Richard |  |  | instrumental
-instrumental | 5 | After Dark x Sweater Weather | mikeeysmind |  |  | instrumental
-instrumental | 7 | The Search | NF |  |  | instrumental
-instrumental | 8 | Death Is No More | BLESSED MANE |  |  | instrumental
-instrumental | 6 | Luminary | Joel Sunny |  |  | instrumental
-instrumental | 6 | Quantum Mechanics | Ludwig Göransson |  |  | instrumental
-instrumental | 6 | End Credits (Action That) | Nicholas Britell |  |  | instrumental
-instrumental | 6 | Like a Prayer (Choir Version) | I'll Take You There Choir |  |  | instrumental
-instrumental | 5 | S.T.A.Y. | Hans Zimmer |  |  | instrumental
-instrumental | 6 | In the House, in a Heartbeat - Slowed + Bass Boosted | deprezz |  |  | instrumental
-instrumental | 6 | Imperius - Slowed | Caleb Bryant |  |  | instrumental
-instrumental | 8 | AURA | Ogryzek |  |  | instrumental
-instrumental | 5 | Want To Love - Just Raw | Aloboi |  |  | instrumental
+instrumental | 5 | Mountains | Hans Zimmer | o_Ay_iDRAbc |  | instrumental
+instrumental | 5 | A Song of Ice and Fire | Ramin Djawadi | ItJlq9uQSQo |  | instrumental
+instrumental | 6 | Power - Instrumental | Nicholas Britell | DpylDRu3cfk |  | instrumental
+instrumental | 6 | End Of Line - Slowed + Reverb | CARA, Sylvxra, Discokid | DqZII4_3QsU |  | instrumental
+instrumental | 7 | 1mmortal | Cash!* | JASn9n6dN0g |  | instrumental
+instrumental | 7 | In the House - In a Heartbeat | John Murphy | 6uMNnZtIS6s |  | instrumental
+instrumental | 5 | 9 Am | vicX | b_KFK8qWMi8 |  | instrumental
+instrumental | 6 | The Fallen - Slowed | Caleb Bryant | CuOkexVMRK0 |  | instrumental
+instrumental | 6 | Story Of Wick | Tyler Bates, Joel J. Richard | XEb7eGVWEJc |  | instrumental
+instrumental | 5 | After Dark x Sweater Weather | mikeeysmind | cpLN3lhxzis |  | instrumental
+instrumental | 7 | The Search | NF | fnlJw9H0xAM |  | instrumental
+instrumental | 8 | Death Is No More | BLESSED MANE | pZQfInj_UNo |  | instrumental
+instrumental | 6 | Luminary | Joel Sunny | ZY1f7E_2iFA |  | instrumental
+instrumental | 6 | Quantum Mechanics | Ludwig Göransson | 8TLR-TTXDY8 |  | instrumental
+instrumental | 6 | End Credits (Action That) | Nicholas Britell | ziIGRlOXGgw |  | instrumental
+instrumental | 6 | Like a Prayer (Choir Version) | I'll Take You There Choir | NdzOv1t8Ie4 |  | instrumental
+instrumental | 5 | S.T.A.Y. | Hans Zimmer | MU3EOO4fWQo |  | instrumental
+instrumental | 6 | In the House, in a Heartbeat - Slowed + Bass Boosted | deprezz | iHzKfE-2GHk |  | instrumental
+instrumental | 6 | Imperius - Slowed | Caleb Bryant | eXRSSJ-t74A |  | instrumental
+instrumental | 8 | AURA | Ogryzek | AYeLloU1qjI |  | instrumental
+instrumental | 5 | Want To Love - Just Raw | Aloboi | rDAAs3Ka3Mo |  | instrumental
 
 # For Deep Work, like Hans Zimmer and Ludwig Göransson: scores you asked for on 11 Nov 2026 (ids found by the build).
-instrumental | 6 | Time | Hans Zimmer |  |  | instrumental
-instrumental | 8 | No Time for Caution | Hans Zimmer |  |  | instrumental
-instrumental | 5 | Day One | Hans Zimmer |  |  | instrumental
-instrumental | 8 | Supermarine | Hans Zimmer |  |  | instrumental
-instrumental | 8 | Mombasa | Hans Zimmer |  |  | instrumental
-instrumental | 7 | Why So Serious? | Hans Zimmer, James Newton Howard |  |  | instrumental
-instrumental | 6 | Paul's Dream | Hans Zimmer |  |  | instrumental
-instrumental | 7 | Can You Hear The Music | Ludwig Göransson |  |  | instrumental
-instrumental | 6 | Fission | Ludwig Göransson |  |  | instrumental
-instrumental | 8 | Rainy Night in Tallinn | Ludwig Göransson |  |  | instrumental
-instrumental | 6 | The Mandalorian | Ludwig Göransson |  |  | instrumental
-instrumental | 4 | Light of the Seven | Ramin Djawadi |  |  | instrumental
-instrumental | 5 | Westworld Main Title Theme | Ramin Djawadi |  |  | instrumental
-instrumental | 6 | The Beast | Jóhann Jóhannsson |  |  | instrumental
-instrumental | 9 | Brothers in Arms | Junkie XL |  |  | instrumental
-instrumental | 7 | In Motion | Trent Reznor, Atticus Ross |  |  | instrumental
-instrumental | 4 | Hand Covers Bruise | Trent Reznor, Atticus Ross |  |  | instrumental
-instrumental | 6 | Lux Aeterna | Clint Mansell |  |  | instrumental
-instrumental | 4 | Bathroom Dance | Hildur Guðnadóttir |  |  | instrumental
-instrumental | 5 | Severance Main Title | Theodore Shapiro |  |  | instrumental
+instrumental | 6 | Time | Hans Zimmer | c56t7upa8Bk |  | instrumental
+instrumental | 8 | No Time for Caution | Hans Zimmer | m3zvVGJrTP8 |  | instrumental
+instrumental | 5 | Day One | Hans Zimmer | UgkvcWx8oXw |  | instrumental
+instrumental | 8 | Supermarine | Hans Zimmer | 4FgHkfi-9Cs |  | instrumental
+instrumental | 8 | Mombasa | Hans Zimmer | CPgPxGX6nNo |  | instrumental
+instrumental | 7 | Why So Serious? | Hans Zimmer, James Newton Howard | KjShkVqz2a4 |  | instrumental
+instrumental | 6 | Paul's Dream | Hans Zimmer | 6-bYYMWfrg8 |  | instrumental
+instrumental | 7 | Can You Hear The Music | Ludwig Göransson | 4JZ-o3iAJv4 |  | instrumental
+instrumental | 6 | Fission | Ludwig Göransson | vx7S3v7u7jY |  | instrumental
+instrumental | 8 | Rainy Night in Tallinn | Ludwig Göransson | p0tQLPPYcRY |  | instrumental
+instrumental | 6 | The Mandalorian | Ludwig Göransson | i_OIKx9IG4o |  | instrumental
+instrumental | 4 | Light of the Seven | Ramin Djawadi | QJHPlKPOc78 |  | instrumental
+instrumental | 5 | Westworld Main Title Theme | Ramin Djawadi | 3et63xTh2bE |  | instrumental
+instrumental | 6 | The Beast | Jóhann Jóhannsson | k4zh8RwhjZ0 |  | instrumental
+instrumental | 9 | Brothers in Arms | Junkie XL | F4S5BlPrPNA |  | instrumental
+instrumental | 7 | In Motion | Trent Reznor, Atticus Ross | Yczul_609Gg |  | instrumental
+instrumental | 4 | Hand Covers Bruise | Trent Reznor, Atticus Ross | 9SBNCYkSceU |  | instrumental
+instrumental | 6 | Lux Aeterna | Clint Mansell | aOHmfq2AUaU |  | instrumental
+instrumental | 4 | Bathroom Dance | Hildur Guðnadóttir | LNYCuj4ur-U |  | instrumental
+instrumental | 5 | Severance Main Title | Theodore Shapiro | k-_SX5MheDI |  | instrumental
 
 # Banger Chill: your "banger chill" playlist (10 Nov 2026).
-hindi | 5 | Jo Tere Sang | Mustafa Zahid, Jeet Gannguli |  |  | chill
-hindi | 5 | Chaahat | Rahat Fateh Ali Khan, Jeet Gannguli |  |  | chill
-hindi | 4 | Judai | Kamran Ahmed, Pritam |  |  | chill
-hindi | 4 | Pani Da Rang | Ayushmann Khurrana |  |  | chill
-hindi | 6 | Teri Deewani | Kailash Kher |  |  | chill
-hindi | 6 | O Re Piya | Rahat Fateh Ali Khan, Salim–Sulaiman |  |  | chill
-hindi | 5 | Pehle Bhi Main | Vishal Mishra |  |  | chill
-hindi | 6 | Such Keh Raha Hai | KK |  |  | chill
-hindi | 5 | Sunn Zara | JalRaj |  |  | chill
-hindi | 4 | Dilko Tumse Pyar Hua | Roop Kumar Rathod |  |  | chill
-hindi | 5 | Jiya Jale | Lata Mangeshkar |  |  | chill
-hindi | 4 | Channa Mereya | Arijit Singh, Pritam |  |  | chill
-english | 7 | Tha Plug | DJMostHigh |  |  | chill
-hindi | 5 | Aadat | Jal |  |  | chill
-hindi | 5 | Kaise Mujhe | Benny Dayal, Shreya Ghoshal, A.R. Rahman |  |  | chill
-hindi | 4 | Tu Hi Re | Hariharan, Kavita Krishnamurthy |  |  | chill
-hindi | 5 | Beete Lamhein | KK, Mithoon |  |  | chill
-hindi | 6 | Allah Ke Bande | Kailash Kher |  |  | chill
-hindi | 6 | Kaho Na Kaho | Amir Jamal, Anu Malik |  |  | chill
-hindi | 5 | Teri Yaadon Mein | KK, Shreya Ghoshal |  |  | chill
-hindi | 5 | Phir Mohabbat | Mohammed Irfan, Arijit Singh |  |  | chill
-hindi | 5 | Ishq | Faheem Abdullah, Rauhan Malik |  |  | chill
-hindi | 6 | Taal Se Taal | Alka Yagnik, Udit Narayan |  |  | chill
-hindi | 4 | Kun Faya Kun | A.R. Rahman, Javed Ali, Mohit Chauhan |  |  | chill
-hindi | 4 | Maula Mere Maula | Roop Kumar Rathod |  |  | chill
-hindi | 5 | Kabira | Tochi Raina, Rekha Bhardwaj, Pritam |  |  | chill
-hindi | 6 | Piya Re Piya Re | Nusrat Fateh Ali Khan |  |  | chill
-hindi | 5 | Ek Din Teri Raahon | Javed Ali, Pritam |  |  | chill
-hindi | 5 | Tu Hi Haqeeqat | Javed Ali, Pritam |  |  | chill
-hindi | 5 | O Re Piya (Javed Ali) | Javed Ali |  |  | chill
-hindi | 7 | Kya Mujhe Pyar Hai (Remix) | KK, Pritam |  |  | chill
-hindi | 7 | Aadat (Remix) | Atif Aslam, Mithoon |  |  | chill
-hindi | 7 | Akhiyaan Gulaab (Remix) | Mitraz |  |  | chill
-hindi | 8 | Saat Samundar (Tech House Mix) | Sadhana Sargam, Viju Shah |  |  | chill
-hindi | 6 | Fanaa | A.R. Rahman, Sunitha |  |  | chill
-hindi | 6 | Saaki | Sukhwinder Singh, Sunidhi Chauhan, Vishal-Shekhar |  |  | chill
-hindi | 7 | Ishq Nachaawe | Rashmeet Kaur, Yashraj, Karan Kanchan |  |  | chill
-hindi | 6 | Roobaroo | A.R. Rahman, Naresh Iyer |  |  | chill
-punjabi | 6 | Charka | Mukhtar Sahota |  |  | chill
-hindi | 5 | Galliyan | Ankit Tiwari |  |  | chill
-hindi | 4 | Tujhe Kitna Chahein Aur | Jubin Nautiyal, Mithoon |  |  | chill
-hindi | 5 | Pyaar Ke Pal | KK |  |  | chill
-punjabi | 6 | Do You Know | Diljit Dosanjh |  |  | chill
-hindi | 4 | Humraah (Acoustic Cover) | Keshav Maheshwari |  |  | chill
-hindi | 5 | Dil Kyun Yeh Mera | KK |  |  | chill
-hindi | 8 | Kamariya | Aastha Gill, Sachin-Jigar |  |  | chill
+hindi | 5 | Jo Tere Sang | Mustafa Zahid, Jeet Gannguli | ShPTaCJqeFo |  | chill
+hindi | 5 | Chaahat | Rahat Fateh Ali Khan, Jeet Gannguli | fO7z8gseqVg |  | chill
+hindi | 4 | Judai | Kamran Ahmed, Pritam | sSFM_hCFgko |  | chill
+hindi | 4 | Pani Da Rang | Ayushmann Khurrana | EiItLWWxgOI |  | chill
+hindi | 6 | Teri Deewani | Kailash Kher | aymYYXDUBXw |  | chill
+hindi | 6 | O Re Piya | Rahat Fateh Ali Khan, Salim–Sulaiman | iv7lcUkFVSc |  | chill
+hindi | 5 | Pehle Bhi Main | Vishal Mishra | iAIBF2ngbWY |  | chill
+hindi | 6 | Such Keh Raha Hai | KK | kp-Bqr1Gtyw |  | chill
+hindi | 5 | Sunn Zara | JalRaj | ZIvNNe2FwHo |  | chill
+hindi | 4 | Dilko Tumse Pyar Hua | Roop Kumar Rathod | XcMy3lyDaQg |  | chill
+hindi | 5 | Jiya Jale | Lata Mangeshkar | gUSsU8CWNcI |  | chill
+hindi | 4 | Channa Mereya | Arijit Singh, Pritam | 284Ov7ysmfA |  | chill
+english | 7 | Tha Plug | DJMostHigh | phoVMq6q6XA |  | chill
+hindi | 5 | Aadat | Jal | x--zeOqqeFc |  | chill
+hindi | 5 | Kaise Mujhe | Benny Dayal, Shreya Ghoshal, A.R. Rahman | lgFFY9MKwbo |  | chill
+hindi | 4 | Tu Hi Re | Hariharan, Kavita Krishnamurthy | o0ntND9OZ6I |  | chill
+hindi | 5 | Beete Lamhein | KK, Mithoon | 2d4I1xW2sNk |  | chill
+hindi | 6 | Allah Ke Bande | Kailash Kher | KSwd2fYX9vg |  | chill
+hindi | 6 | Kaho Na Kaho | Amir Jamal, Anu Malik | u4TM5c-rN68 |  | chill
+hindi | 5 | Teri Yaadon Mein | KK, Shreya Ghoshal | cH1ENtu1qH8 |  | chill
+hindi | 5 | Phir Mohabbat | Mohammed Irfan, Arijit Singh | 12KGtUu4xhg |  | chill
+hindi | 5 | Ishq | Faheem Abdullah, Rauhan Malik | XTHdMtxrj-w |  | chill
+hindi | 6 | Taal Se Taal | Alka Yagnik, Udit Narayan | OinGHNpnGtc |  | chill
+hindi | 4 | Kun Faya Kun | A.R. Rahman, Javed Ali, Mohit Chauhan | T94PHkuydcw |  | chill
+hindi | 4 | Maula Mere Maula | Roop Kumar Rathod | ZVycL3h1fFw |  | chill
+hindi | 5 | Kabira | Tochi Raina, Rekha Bhardwaj, Pritam | jHNNMj5bNQw |  | chill
+hindi | 6 | Piya Re Piya Re | Nusrat Fateh Ali Khan | 6BmS-qphjko |  | chill
+hindi | 5 | Ek Din Teri Raahon | Javed Ali, Pritam | vQchZx9MvJ8 |  | chill
+hindi | 5 | Tu Hi Haqeeqat | Javed Ali, Pritam | 7RZJCLb4g9A |  | chill
+hindi | 5 | O Re Piya (Javed Ali) | Javed Ali | WbWAQedFSRk |  | chill
+hindi | 7 | Kya Mujhe Pyar Hai (Remix) | KK, Pritam | Gg6NMU4ivXM |  | chill
+hindi | 7 | Aadat (Remix) | Atif Aslam, Mithoon | PoQupJSZbOE |  | chill
+hindi | 7 | Akhiyaan Gulaab (Remix) | Mitraz | GvXDq-P1NB8 |  | chill
+hindi | 8 | Saat Samundar (Tech House Mix) | Sadhana Sargam, Viju Shah | jAcWZGY6eiQ |  | chill
+hindi | 6 | Fanaa | A.R. Rahman, Sunitha | kL3ngGSf73A |  | chill
+hindi | 6 | Saaki | Sukhwinder Singh, Sunidhi Chauhan, Vishal-Shekhar | DCH-SYDzOZU |  | chill
+hindi | 7 | Ishq Nachaawe | Rashmeet Kaur, Yashraj, Karan Kanchan | l-nDXyVCpTs |  | chill
+hindi | 6 | Roobaroo | A.R. Rahman, Naresh Iyer | BrfRB6aTZlM |  | chill
+punjabi | 6 | Charka | Mukhtar Sahota | 5OwOoQzLOyc |  | chill
+hindi | 5 | Galliyan | Ankit Tiwari | FxAG_11PzCk |  | chill
+hindi | 4 | Tujhe Kitna Chahein Aur | Jubin Nautiyal, Mithoon | 92J9p0VplTo |  | chill
+hindi | 5 | Pyaar Ke Pal | KK | NUqlCJTYu6I |  | chill
+punjabi | 6 | Do You Know | Diljit Dosanjh | P-DhwN87JDY |  | chill
+hindi | 4 | Humraah (Acoustic Cover) | Keshav Maheshwari | fJdaOmImtlY |  | chill
+hindi | 5 | Dil Kyun Yeh Mera | KK | maKDIvUVkQo |  | chill
+hindi | 8 | Kamariya | Aastha Gill, Sachin-Jigar | 9LtJYw1eY30 |  | chill

@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ytcheck",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": ["-c", "cd '/private/tmp/claude-501/-Users-suvrajeet-Documents-New-project-naux-party/ed42db9c-a53a-4830-8862-7e608f8c4834/scratchpad/ytcheck' && exec python3 -m http.server 8790 --bind 127.0.0.1"],
+      "port": 8790,
+      "autoPort": false
+    },
+    {
+      "name": "player",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": ["-c", "cd '/private/tmp/claude-501/-Users-suvrajeet-Documents-New-project-naux-party/ed42db9c-a53a-4830-8862-7e608f8c4834/scratchpad/player' && exec python3 -m http.server 8791 --bind 127.0.0.1"],
+      "port": 8791,
+      "autoPort": false
+    }
+  ]
+}
